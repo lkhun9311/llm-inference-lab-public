@@ -1,0 +1,7 @@
+run: stage19/e34_speedup.py snapshot=3e4157795969d0d8b52332c9e285910bbf035de60b02dba6b528e16b280d49a9 spec={"script": "stage19/e34_speedup.py", "argv": [], "mem": "6G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 35G, swap free 5G, load 2.56 3.53 3.95
+costs {'context': 96, 'target_ms': {1: 20.326820202171803, 2: 16.12065313383937, 3: 20.386180374771357, 4: 17.603058833628893, 5: 19.511650316417217, 6: 19.4953097961843, 7: 21.23730117455125, 8: 20.544355735182762, 9: 21.97580598294735}, 'draft_ms': {8: 7.664233911782503, 15: 11.444255709648132}}
+prompt 0 done
+prompt 1 done
+prompt 2 done
+prompt 3 done

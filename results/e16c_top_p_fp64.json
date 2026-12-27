@@ -1,0 +1,48 @@
+{
+ "experiment": "E16c top-p descending vs ascending, fp32 vs fp64",
+ "rows": 1000,
+ "float32": {
+  "0.5": {
+   "rows_differ": 0,
+   "max_extra_tokens": 0
+  },
+  "0.8": {
+   "rows_differ": 1,
+   "max_extra_tokens": 1
+  },
+  "0.9": {
+   "rows_differ": 8,
+   "max_extra_tokens": 1
+  },
+  "0.95": {
+   "rows_differ": 31,
+   "max_extra_tokens": 1
+  },
+  "0.99": {
+   "rows_differ": 215,
+   "max_extra_tokens": 6
+  }
+ },
+ "float64": {
+  "0.5": {
+   "rows_differ": 0,
+   "max_extra_tokens": 0
+  },
+  "0.8": {
+   "rows_differ": 0,
+   "max_extra_tokens": 0
+  },
+  "0.9": {
+   "rows_differ": 1,
+   "max_extra_tokens": 0
+  },
+  "0.95": {
+   "rows_differ": 0,
+   "max_extra_tokens": 0
+  },
+  "0.99": {
+   "rows_differ": 0,
+   "max_extra_tokens": 0
+  }
+ }
+}

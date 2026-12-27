@@ -1,0 +1,154 @@
+{
+ "experiment": "E17 KV cache correctness",
+ "torch": "2.9.1+cpu",
+ "new_tokens": 64,
+ "prompts": [
+  "The capital of France is",
+  "In a shocking finding, scientists discovered a herd of unicorns living in",
+  "def fibonacci(n):\n    "
+ ],
+ "gpt2": {
+  "float32": [
+   {
+    "prompt_tokens": 5,
+    "cached_vs_nocache_first_diff": null,
+    "cached_vs_hf_cache_first_diff": null,
+    "hf_new_tokens": 64,
+    "prefill_vs_full_max_abs": 0.0,
+    "decode_steps": 63,
+    "decode_vs_full_max_abs": 0.005191802978515625,
+    "decode_argmax_agree": 63,
+    "text_cached": " the capital of the French Republic, and the capital of the French Republic is the capital of the French Republic.\n\nThe French Republic is the capital of the French Republic.\n\nThe French Republic is the capital of the French Republic.\n\nThe French Republic is the capital of the French Republic.\n\nThe"
+   },
+   {
+    "prompt_tokens": 14,
+    "cached_vs_nocache_first_diff": null,
+    "cached_vs_hf_cache_first_diff": null,
+    "hf_new_tokens": 64,
+    "prefill_vs_full_max_abs": 0.0,
+    "decode_steps": 63,
+    "decode_vs_full_max_abs": 0.001079559326171875,
+    "decode_argmax_agree": 63,
+    "text_cached": " a cave in the Himalayas.\n\nThe researchers found that the animals were able to survive in a cave that was filled with water, and that they were able to survive in a cave that was filled with water.\n\nThe researchers found that the unicorns were able to survive in a cave that was filled"
+   },
+   {
+    "prompt_tokens": 12,
+    "cached_vs_nocache_first_diff": null,
+    "cached_vs_hf_cache_first_diff": null,
+    "hf_new_tokens": 64,
+    "prefill_vs_full_max_abs": 0.0,
+    "decode_steps": 63,
+    "decode_vs_full_max_abs": 8.7738037109375e-05,
+    "decode_argmax_agree": 63,
+    "text_cached": "                                                                "
+   }
+  ],
+  "bfloat16": [
+   {
+    "prompt_tokens": 5,
+    "cached_vs_nocache_first_diff": 14,
+    "cached_vs_hf_cache_first_diff": null,
+    "hf_new_tokens": 64,
+    "prefill_vs_full_max_abs": 0.0,
+    "decode_steps": 63,
+    "decode_vs_full_max_abs": 15.15625,
+    "decode_argmax_agree": 62,
+    "text_cached": " the capital of the French Republic, and the capital of the Republic of France is the capital of the Republic of France.\n\nThe French Republic is the capital of the French Republic.\n\nThe French Republic is the capital of the French Republic.\n\nThe French Republic is the capital of the French Republic.\n"
+   },
+   {
+    "prompt_tokens": 14,
+    "cached_vs_nocache_first_diff": 14,
+    "cached_vs_hf_cache_first_diff": 39,
+    "hf_new_tokens": 64,
+    "prefill_vs_full_max_abs": 0.0,
+    "decode_steps": 63,
+    "decode_vs_full_max_abs": 11.5,
+    "decode_argmax_agree": 58,
+    "text_cached": " a forest in the northern part of the country.\n\nThe researchers, from the University of California, Berkeley, and the University of California, Santa Cruz, found that the animals were able to survive in a forest that was not covered by a thick layer of thick vegetation.\n\n\"The animals were able to survive"
+   },
+   {
+    "prompt_tokens": 12,
+    "cached_vs_nocache_first_diff": null,
+    "cached_vs_hf_cache_first_diff": null,
+    "hf_new_tokens": 64,
+    "prefill_vs_full_max_abs": 0.0,
+    "decode_steps": 63,
+    "decode_vs_full_max_abs": 0.75,
+    "decode_argmax_agree": 63,
+    "text_cached": "                                                                "
+   }
+  ]
+ },
+ "smollm2_135m_llama": {
+  "float32": [
+   {
+    "prompt_tokens": 5,
+    "cached_vs_nocache_first_diff": null,
+    "cached_vs_hf_cache_first_diff": null,
+    "hf_new_tokens": 64,
+    "prefill_vs_full_max_abs": 0.0,
+    "decode_steps": 63,
+    "decode_vs_full_max_abs": 7.772445678710938e-05,
+    "decode_argmax_agree": 63,
+    "text_cached": " the capital of the country.\n\nThe capital of France is the capital of the country.\n\nThe capital of France is the capital of the country.\n\nThe capital of France is the capital of the country.\n\nThe capital of France is the capital of the country.\n\nThe capital of France"
+   },
+   {
+    "prompt_tokens": 14,
+    "cached_vs_nocache_first_diff": null,
+    "cached_vs_hf_cache_first_diff": null,
+    "hf_new_tokens": 64,
+    "prefill_vs_full_max_abs": 0.0,
+    "decode_steps": 63,
+    "decode_vs_full_max_abs": 8.96453857421875e-05,
+    "decode_argmax_agree": 63,
+    "text_cached": " the Amazon rainforest.\n\nThe scientists discovered that the animals were not just a myth, but a reality.\n\nThe animals were actually real, and they were living in the Amazon rainforest.\n\nThe animals were not just a myth, but a reality.\n\nThe scientists discovered that the animals were not just"
+   },
+   {
+    "prompt_tokens": 7,
+    "cached_vs_nocache_first_diff": null,
+    "cached_vs_hf_cache_first_diff": null,
+    "hf_new_tokens": 60,
+    "prefill_vs_full_max_abs": 0.0,
+    "decode_steps": 63,
+    "decode_vs_full_max_abs": 6.389617919921875e-05,
+    "decode_argmax_agree": 63,
+    "text_cached": "\t\tif n == 0:\n    \t\t\treturn 0\n    \t\tif n == 1:\n    \t\t\treturn 1\n    \t\treturn fibonacci(n-1) + fibonacci(n-2)\n\nprint(fibonacci(10))\n<|endoftext|>import numpy as np"
+   }
+  ],
+  "bfloat16": [
+   {
+    "prompt_tokens": 5,
+    "cached_vs_nocache_first_diff": null,
+    "cached_vs_hf_cache_first_diff": null,
+    "hf_new_tokens": 64,
+    "prefill_vs_full_max_abs": 0.0,
+    "decode_steps": 63,
+    "decode_vs_full_max_abs": 0.8125,
+    "decode_argmax_agree": 63,
+    "text_cached": " the capital of the country.\n\nThe capital of France is the capital of the country.\n\nThe capital of France is the capital of the country.\n\nThe capital of France is the capital of the country.\n\nThe capital of France is the capital of the country.\n\nThe capital of France"
+   },
+   {
+    "prompt_tokens": 14,
+    "cached_vs_nocache_first_diff": 52,
+    "cached_vs_hf_cache_first_diff": null,
+    "hf_new_tokens": 64,
+    "prefill_vs_full_max_abs": 0.0,
+    "decode_steps": 63,
+    "decode_vs_full_max_abs": 1.25,
+    "decode_argmax_agree": 62,
+    "text_cached": " the Amazon rainforest.\n\nThe scientists found that the animals were not just a few individuals, but a large herd of 100,000 animals.\n\nThe scientists were able to identify the animals by their unique markings.\n\nThe animals were found in the Amazon rainforest, in the Amazon basin"
+   },
+   {
+    "prompt_tokens": 7,
+    "cached_vs_nocache_first_diff": null,
+    "cached_vs_hf_cache_first_diff": null,
+    "hf_new_tokens": 64,
+    "prefill_vs_full_max_abs": 0.0,
+    "decode_steps": 63,
+    "decode_vs_full_max_abs": 0.9375,
+    "decode_argmax_agree": 63,
+    "text_cached": "\t\tif n == 0:\n    \t\t\treturn 0\n    \t\tif n == 1:\n    \t\t\treturn 1\n    \t\treturn fibonacci(n-1) + fibonacci(n-2)\n\ndef fibonacci(n):\n\tif n == 0:"
+   }
+  ]
+ }
+}

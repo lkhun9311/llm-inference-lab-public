@@ -1,0 +1,18 @@
+== g++ 15.2 -std=c++23 -O2 -fexcess-precision=standard
+E literal:            0.100000001490
+F cast to f16 first:  0.099975585938
+G sum literal+0:      0.100000001490
+H a+b direct:         0.299926757812
+I a+b stored:         0.299804687500
+== g++ 15.2 -std=c++23 -O2 -fexcess-precision=fast
+E literal:            0.100000001490
+F cast to f16 first:  0.099975585938
+G sum literal+0:      0.100000001490
+H a+b direct:         0.299926757812
+I a+b stored:         0.299804687500
+== g++ 15.2 -std=c++23 -O2 -fexcess-precision=16
+E literal:            0.099975585938
+F cast to f16 first:  0.099975585938
+G sum literal+0:      0.099975585938
+H a+b direct:         0.299804687500
+I a+b stored:         0.299804687500

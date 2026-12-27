@@ -1,0 +1,66 @@
+run: stage19/e32_greedy_equivalence.py snapshot=aa8aa8c8c0096706416a9b35a19354dc9f9a0c45c3f0fe95110fe35f0182e192 spec={"script": "stage19/e32_greedy_equivalence.py", "argv": [], "mem": "6G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 38G, swap free 6G, load 2.09 2.48 4.00
+gpt2 0 1 ngram True {'steps': 71, 'proposed': 63, 'accepted': 57, 'tested': 63, 'verify_len': {1: 8, 2: 63}}
+gpt2 0 2 ngram True {'steps': 53, 'proposed': 87, 'accepted': 75, 'tested': 83, 'verify_len': {1: 9, 3: 43, 2: 1}}
+gpt2 0 4 ngram True {'steps': 37, 'proposed': 112, 'accepted': 91, 'tested': 98, 'verify_len': {1: 8, 5: 27, 4: 1, 2: 1}}
+gpt2 0 8 ngram True {'steps': 28, 'proposed': 132, 'accepted': 100, 'tested': 108, 'verify_len': {1: 9, 6: 2, 4: 1, 9: 14, 2: 1, 7: 1}}
+gpt2 1 1 ngram True {'steps': 80, 'proposed': 56, 'accepted': 48, 'tested': 56, 'verify_len': {1: 24, 2: 56}}
+gpt2 1 2 ngram True {'steps': 67, 'proposed': 85, 'accepted': 61, 'tested': 75, 'verify_len': {1: 24, 3: 42, 2: 1}}
+gpt2 1 4 ngram True {'steps': 56, 'proposed': 125, 'accepted': 72, 'tested': 88, 'verify_len': {1: 23, 5: 30, 4: 1, 2: 2}}
+gpt2 1 8 ngram True {'steps': 46, 'proposed': 168, 'accepted': 82, 'tested': 98, 'verify_len': {1: 23, 8: 2, 4: 1, 2: 1, 9: 18, 7: 1}}
+gpt2 2 1 ngram True {'steps': 64, 'proposed': 64, 'accepted': 64, 'tested': 64, 'verify_len': {2: 64}}
+gpt2 2 2 ngram True {'steps': 64, 'proposed': 64, 'accepted': 64, 'tested': 64, 'verify_len': {2: 64}}
+gpt2 2 4 ngram True {'steps': 64, 'proposed': 64, 'accepted': 64, 'tested': 64, 'verify_len': {2: 64}}
+gpt2 2 8 ngram True {'steps': 64, 'proposed': 64, 'accepted': 64, 'tested': 64, 'verify_len': {2: 64}}
+gpt2 3 1 ngram True {'steps': 80, 'proposed': 63, 'accepted': 48, 'tested': 63, 'verify_len': {2: 63, 1: 17}}
+gpt2 3 2 ngram True {'steps': 56, 'proposed': 79, 'accepted': 72, 'tested': 79, 'verify_len': {3: 39, 1: 16, 2: 1}}
+gpt2 3 4 ngram True {'steps': 48, 'proposed': 128, 'accepted': 80, 'tested': 96, 'verify_len': {5: 32, 1: 16}}
+gpt2 3 8 ngram True {'steps': 40, 'proposed': 188, 'accepted': 88, 'tested': 104, 'verify_len': {9: 23, 1: 16, 5: 1}}
+smollm2_135m 0 1 ngram True {'steps': 68, 'proposed': 62, 'accepted': 60, 'tested': 62, 'verify_len': {1: 6, 2: 62}}
+smollm2_135m 0 1 self_draft_8 True {'steps': 119, 'proposed': 118, 'accepted': 9, 'tested': 118, 'verify_len': {2: 118, 1: 1}}
+smollm2_135m 0 1 self_draft_15 True {'steps': 99, 'proposed': 98, 'accepted': 29, 'tested': 98, 'verify_len': {2: 98, 1: 1}}
+smollm2_135m 0 2 ngram True {'steps': 48, 'proposed': 84, 'accepted': 80, 'tested': 83, 'verify_len': {1: 5, 3: 41, 2: 2}}
+smollm2_135m 0 2 self_draft_8 True {'steps': 115, 'proposed': 227, 'accepted': 13, 'tested': 123, 'verify_len': {3: 113, 2: 1, 1: 1}}
+smollm2_135m 0 2 self_draft_15 True {'steps': 89, 'proposed': 175, 'accepted': 39, 'tested': 117, 'verify_len': {3: 87, 2: 1, 1: 1}}
+smollm2_135m 0 4 ngram True {'steps': 32, 'proposed': 103, 'accepted': 96, 'tested': 99, 'verify_len': {1: 5, 5: 24, 4: 2, 2: 1}}
+smollm2_135m 0 4 self_draft_8 True {'steps': 115, 'proposed': 453, 'accepted': 13, 'tested': 127, 'verify_len': {5: 113, 2: 1, 1: 1}}
+smollm2_135m 0 4 self_draft_15 True {'steps': 89, 'proposed': 349, 'accepted': 39, 'tested': 127, 'verify_len': {5: 87, 2: 1, 1: 1}}
+smollm2_135m 0 8 ngram True {'steps': 22, 'proposed': 114, 'accepted': 106, 'tested': 109, 'verify_len': {1: 5, 6: 1, 4: 1, 2: 2, 9: 13}}
+smollm2_135m 0 8 self_draft_8 True {'steps': 115, 'proposed': 895, 'accepted': 13, 'tested': 127, 'verify_len': {9: 109, 8: 1, 7: 1, 6: 1, 5: 1, 2: 1, 1: 1}}
+smollm2_135m 0 8 self_draft_15 True {'steps': 89, 'proposed': 688, 'accepted': 39, 'tested': 127, 'verify_len': {9: 84, 7: 1, 6: 1, 5: 1, 2: 1, 1: 1}}
+smollm2_135m 1 1 ngram True {'steps': 78, 'proposed': 58, 'accepted': 50, 'tested': 58, 'verify_len': {1: 20, 2: 58}}
+smollm2_135m 1 1 self_draft_8 True {'steps': 120, 'proposed': 119, 'accepted': 8, 'tested': 119, 'verify_len': {2: 119, 1: 1}}
+smollm2_135m 1 1 self_draft_15 True {'steps': 106, 'proposed': 106, 'accepted': 22, 'tested': 106, 'verify_len': {2: 106}}
+smollm2_135m 1 2 ngram True {'steps': 62, 'proposed': 84, 'accepted': 66, 'tested': 77, 'verify_len': {1: 19, 2: 2, 3: 41}}
+smollm2_135m 1 2 self_draft_8 True {'steps': 113, 'proposed': 223, 'accepted': 15, 'tested': 120, 'verify_len': {3: 111, 2: 1, 1: 1}}
+smollm2_135m 1 2 self_draft_15 True {'steps': 104, 'proposed': 207, 'accepted': 24, 'tested': 120, 'verify_len': {3: 103, 2: 1}}
+smollm2_135m 1 4 ngram True {'steps': 50, 'proposed': 119, 'accepted': 78, 'tested': 92, 'verify_len': {1: 19, 2: 1, 5: 29, 3: 1}}
+smollm2_135m 1 4 self_draft_8 True {'steps': 113, 'proposed': 442, 'accepted': 15, 'tested': 127, 'verify_len': {5: 109, 4: 1, 3: 1, 2: 1, 1: 1}}
+smollm2_135m 1 4 self_draft_15 True {'steps': 99, 'proposed': 390, 'accepted': 29, 'tested': 127, 'verify_len': {5: 96, 4: 1, 3: 1, 2: 1}}
+smollm2_135m 1 8 ngram True {'steps': 41, 'proposed': 162, 'accepted': 87, 'tested': 99, 'verify_len': {1: 19, 2: 1, 9: 18, 5: 1, 7: 1, 8: 1}}
+smollm2_135m 1 8 self_draft_8 True {'steps': 113, 'proposed': 868, 'accepted': 15, 'tested': 127, 'verify_len': {9: 105, 8: 1, 7: 1, 6: 1, 5: 1, 4: 1, 3: 1, 2: 1, 1: 1}}
+smollm2_135m 1 8 self_draft_15 True {'steps': 99, 'proposed': 768, 'accepted': 29, 'tested': 127, 'verify_len': {9: 93, 8: 1, 7: 1, 6: 1, 4: 1, 3: 1, 2: 1}}
+smollm2_135m 2 1 ngram True {'steps': 100, 'proposed': 55, 'accepted': 28, 'tested': 55, 'verify_len': {1: 45, 2: 55}}
+smollm2_135m 2 1 self_draft_8 True {'steps': 119, 'proposed': 118, 'accepted': 9, 'tested': 118, 'verify_len': {2: 118, 1: 1}}
+smollm2_135m 2 1 self_draft_15 True {'steps': 117, 'proposed': 116, 'accepted': 11, 'tested': 116, 'verify_len': {2: 116, 1: 1}}
+smollm2_135m 2 2 ngram True {'steps': 94, 'proposed': 98, 'accepted': 34, 'tested': 72, 'verify_len': {1: 44, 2: 2, 3: 48}}
+smollm2_135m 2 2 self_draft_8 True {'steps': 119, 'proposed': 235, 'accepted': 9, 'tested': 127, 'verify_len': {3: 117, 2: 1, 1: 1}}
+smollm2_135m 2 2 self_draft_15 True {'steps': 117, 'proposed': 231, 'accepted': 11, 'tested': 127, 'verify_len': {3: 115, 2: 1, 1: 1}}
+smollm2_135m 2 4 ngram True {'steps': 88, 'proposed': 164, 'accepted': 40, 'tested': 78, 'verify_len': {1: 44, 2: 2, 5: 38, 4: 2, 3: 2}}
+smollm2_135m 2 4 self_draft_8 True {'steps': 119, 'proposed': 467, 'accepted': 9, 'tested': 127, 'verify_len': {5: 116, 3: 1, 2: 1, 1: 1}}
+smollm2_135m 2 4 self_draft_15 True {'steps': 117, 'proposed': 458, 'accepted': 11, 'tested': 127, 'verify_len': {5: 113, 4: 1, 3: 1, 2: 1, 1: 1}}
+smollm2_135m 2 8 ngram True {'steps': 85, 'proposed': 264, 'accepted': 43, 'tested': 83, 'verify_len': {1: 44, 2: 2, 9: 19, 8: 7, 7: 6, 6: 3, 4: 2, 3: 2}}
+smollm2_135m 2 8 self_draft_8 True {'steps': 119, 'proposed': 921, 'accepted': 9, 'tested': 127, 'verify_len': {9: 112, 8: 1, 7: 1, 6: 1, 5: 1, 3: 1, 2: 1, 1: 1}}
+smollm2_135m 2 8 self_draft_15 True {'steps': 117, 'proposed': 900, 'accepted': 11, 'tested': 127, 'verify_len': {9: 109, 8: 1, 7: 1, 6: 1, 5: 1, 4: 1, 3: 1, 2: 1, 1: 1}}
+smollm2_135m 3 1 ngram True {'steps': 68, 'proposed': 64, 'accepted': 60, 'tested': 64, 'verify_len': {2: 64, 1: 4}}
+smollm2_135m 3 1 self_draft_8 True {'steps': 128, 'proposed': 127, 'accepted': 0, 'tested': 127, 'verify_len': {2: 127, 1: 1}}
+smollm2_135m 3 1 self_draft_15 True {'steps': 128, 'proposed': 127, 'accepted': 0, 'tested': 127, 'verify_len': {2: 127, 1: 1}}
+smollm2_135m 3 2 ngram True {'steps': 47, 'proposed': 86, 'accepted': 81, 'tested': 84, 'verify_len': {3: 43, 1: 4}}
+smollm2_135m 3 2 self_draft_8 True {'steps': 128, 'proposed': 253, 'accepted': 0, 'tested': 127, 'verify_len': {3: 126, 2: 1, 1: 1}}
+smollm2_135m 3 2 self_draft_15 True {'steps': 128, 'proposed': 253, 'accepted': 0, 'tested': 127, 'verify_len': {3: 126, 2: 1, 1: 1}}
+smollm2_135m 3 4 ngram True {'steps': 31, 'proposed': 112, 'accepted': 97, 'tested': 102, 'verify_len': {5: 28, 1: 3}}
+smollm2_135m 3 4 self_draft_8 True {'steps': 128, 'proposed': 502, 'accepted': 0, 'tested': 127, 'verify_len': {5: 124, 4: 1, 3: 1, 2: 1, 1: 1}}
+smollm2_135m 3 4 self_draft_15 True {'steps': 128, 'proposed': 502, 'accepted': 0, 'tested': 127, 'verify_len': {5: 124, 4: 1, 3: 1, 2: 1, 1: 1}}
+smollm2_135m 3 8 ngram True {'steps': 21, 'proposed': 140, 'accepted': 107, 'tested': 113, 'verify_len': {9: 16, 1: 3, 8: 1, 6: 1}}
+smollm2_135m 3 8 self_draft_8 True {'steps': 128, 'proposed': 988, 'accepted': 0, 'tested': 127, 'verify_len': {9: 120, 8: 1, 7: 1, 6: 1, 5: 1, 4: 1, 3: 1, 2: 1, 1: 1}}
+smollm2_135m 3 8 self_draft_15 True {'steps': 128, 'proposed': 988, 'accepted': 0, 'tested': 127, 'verify_len': {9: 120, 8: 1, 7: 1, 6: 1, 5: 1, 4: 1, 3: 1, 2: 1, 1: 1}}

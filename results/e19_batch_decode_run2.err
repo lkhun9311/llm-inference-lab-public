@@ -1,0 +1,2 @@
+run: stage4/e19_batch_decode.py snapshot=f97298591f2fd6c186529d24bf6c4ba02334f1b5b2d93cfe64e4fb653c140f30 spec={"script": "stage4/e19_batch_decode.py", "argv": [], "mem": "8G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 38G, swap free 5G, load 9.40 5.91 4.74

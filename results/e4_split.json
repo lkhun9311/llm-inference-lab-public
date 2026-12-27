@@ -1,0 +1,8 @@
+{"exp": "e4_split", "date": "2026-11-14", "question": "how much of the 460.2 s cold install of torch==2.9.1 (PyPI default, cu128, Python 3.12, Linux x86-64) is download?",
+ "method": "uv pip compile --format pylock.toml (results/e4_split_pylock.toml) -> 26 wheels; curl --parallel --parallel-max 8 into a fresh directory, timed; then python -m zipfile -e of every wheel, one at a time, timed",
+ "wheels": 26, "wheel_bytes_expected": 4068262274, "wheel_bytes_downloaded": 4068044234,
+ "download_s": 423.392275026, "download_mb_per_s": 9.61, "unzip_s_single_thread": 20.050664863, "unpacked_bytes": 6956140095,
+ "uv_cold_install_s_for_comparison": 460.20667868759483,
+ "caveats": ["filelock-4.2.10-py3-none-any.whl (218,040 bytes) was not downloaded because of an argument-building error in the curl command; 0.005% of the bytes",
+             "uv downloads and unpacks concurrently; this split is sequential, so it bounds the shares rather than reproducing uv's timeline",
+             "network speed of this connection on 2026-11-14; not portable"]}

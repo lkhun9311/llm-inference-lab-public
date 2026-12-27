@@ -1,0 +1,2 @@
+run: stage14/e30a_manifest.py snapshot=0193cb521cf909e0ba30e08a6f10d5555171aa32d0eb3b4f57a733751523a57f spec={"script": "stage14/e30a_manifest.py", "argv": ["20000", "1415"], "mem": "4G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 39G, swap free 0G, load 1.14 1.66 1.98

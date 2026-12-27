@@ -1,0 +1,6 @@
+transa=N transb=N m=700 n=300 k=500 lda=700 ldb=500
+transa=N transb=T m=700 n=300 k=500 lda=700 ldb=300
+transa=T transb=N m=700 n=300 k=500 lda=500 ldb=500
+CASE 1 a@b      expect transa=N transb=N m=700 n=300 k=500
+CASE 2 a.t()@b  expect transb=T
+CASE 3 a@b.t()  expect transa=T

@@ -1,0 +1,4 @@
+A cast-in-printf: 0.100000001490 0.100000001490 0.100000001490
+B via variable:   0.100000001490
+C runtime value:  0.099975585938
+D constexpr:      0.100000001490

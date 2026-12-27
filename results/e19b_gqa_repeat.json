@@ -1,0 +1,62 @@
+{
+ "experiment": "E19b GQA repeat vs grouped decode",
+ "torch": "2.9.1+cpu",
+ "context": 256,
+ "loadavg_at_start": [
+  "1.99",
+  "3.68",
+  "4.23"
+ ],
+ "float32": {
+  "1": {
+   "repeat_ms": 20.072,
+   "grouped_ms": 19.332,
+   "max_abs_logit_diff": 1.52587890625e-05,
+   "repeat_output_bytes_materialized": 35527680
+  },
+  "16": {
+   "repeat_ms": 34.08,
+   "grouped_ms": 31.194,
+   "max_abs_logit_diff": 2.86102294921875e-05,
+   "repeat_output_bytes_materialized": 568442880
+  },
+  "32": {
+   "repeat_ms": 65.297,
+   "grouped_ms": 43.886,
+   "max_abs_logit_diff": 2.86102294921875e-05,
+   "repeat_output_bytes_materialized": 1136885760
+  },
+  "64": {
+   "repeat_ms": 238.805,
+   "grouped_ms": 61.273,
+   "max_abs_logit_diff": 3.0517578125e-05,
+   "repeat_output_bytes_materialized": 2273771520
+  }
+ },
+ "bfloat16": {
+  "1": {
+   "repeat_ms": 11.378,
+   "grouped_ms": 10.328,
+   "max_abs_logit_diff": 0.0,
+   "repeat_output_bytes_materialized": 17763840
+  },
+  "16": {
+   "repeat_ms": 15.912,
+   "grouped_ms": 14.263,
+   "max_abs_logit_diff": 0.0,
+   "repeat_output_bytes_materialized": 284221440
+  },
+  "32": {
+   "repeat_ms": 22.2,
+   "grouped_ms": 19.85,
+   "max_abs_logit_diff": 0.0,
+   "repeat_output_bytes_materialized": 568442880
+  },
+  "64": {
+   "repeat_ms": 37.105,
+   "grouped_ms": 28.471,
+   "max_abs_logit_diff": 0.0,
+   "repeat_output_bytes_materialized": 1136885760
+  }
+ }
+}

@@ -1,0 +1,20 @@
+run: stage14/e29_cpu_placement.py snapshot=3618dea571be58a9ade8df8b771f4ea9d5552a3e275917b31ee6cae67b78a10c spec={"script": "stage14/e29_cpu_placement.py", "argv": [], "mem": "14G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 34G, swap free 0G, load 2.26 2.60 4.53
+rep1-C c4: dirty (foreign CPU) in all 3 attempts
+rep1-A c1: ttft p50 284 tpot p50 40.12 throttled 10726 periods foreign 0.21
+rep1-A c4: ttft p50 1014 tpot p50 41.72 throttled 3149 periods foreign 0.19
+rep1-B c1: ttft p50 212 tpot p50 19.27 throttled 0 periods foreign 0.31
+rep1-B c4: ttft p50 831 tpot p50 20.10 throttled 0 periods foreign 0.26
+rep2-A c1: ttft p50 286 tpot p50 40.17 throttled 10857 periods foreign 0.41
+rep2-A c4: ttft p50 1012 tpot p50 41.69 throttled 3147 periods foreign 0.16
+rep2-B c1: ttft p50 210 tpot p50 19.18 throttled 0 periods foreign 0.29
+rep2-B c4: ttft p50 840 tpot p50 20.11 throttled 0 periods foreign 0.40
+rep2-C c1: ttft p50 269 tpot p50 24.36 throttled 6785 periods foreign 0.44
+rep2-C c4: ttft p50 1027 tpot p50 25.47 throttled 2146 periods foreign 0.46
+rep3-B c1: ttft p50 211 tpot p50 19.25 throttled 0 periods foreign 0.28
+rep3-B c4: ttft p50 833 tpot p50 20.07 throttled 0 periods foreign 0.27
+rep3-C c1: ttft p50 270 tpot p50 24.34 throttled 6720 periods foreign 0.24
+rep3-C c4: ttft p50 1024 tpot p50 25.21 throttled 2114 periods foreign 0.21
+rep3-A c1: ttft p50 285 tpot p50 40.11 throttled 10717 periods foreign 0.20
+rep3-A c4: ttft p50 1013 tpot p50 41.68 throttled 3142 periods foreign 0.17
+FAILED: rep1-C c4: dirty (foreign CPU) in all 3 attempts | 17 accepted runs, expected 18

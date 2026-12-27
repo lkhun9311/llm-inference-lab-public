@@ -1,0 +1,2 @@
+run: stage4/e18_prefill_decode.py snapshot=76cbea2e65a3b85d6fd66203f669136871bf893260b64637041e77e017018074 spec={"script": "stage4/e18_prefill_decode.py", "argv": [], "mem": "8G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 38G, swap free 5G, load 1.85 2.26 2.52

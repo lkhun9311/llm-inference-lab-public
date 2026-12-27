@@ -1,0 +1,1 @@
+{"exp": "e10_support", "torch": "2.9.1+cpu", "cpu_flags": {"avx512f": true, "avx512_bf16": true, "avx512_fp16": false, "amx_bf16": false, "amx_fp16": false, "f16c": true, "avx_vnni": true}, "mkldnn_available": true, "mkldnn_bf16_supported": true, "mkldnn_fp16_supported": false}

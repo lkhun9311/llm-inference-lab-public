@@ -1,0 +1,312 @@
+<title>LLM 추론 0-2 · 패키징과 컨테이너</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a lab notebook — one reading column, wide figures that break out of it, sticky section rail on top */
+:root{
+  --bg:#f5f6f3; --paper:#ffffff; --ink:#18212b; --muted:#5b6672; --line:#d9ded8;
+  --accent:#0b6e6e; --accent-soft:#dcefed; --hot:#b4442c; --hot-soft:#f7e3dd; --warn:#8a6100;
+  --s1:#0b6e6e; --s2:#b4442c; --s3:#4c5fb0; --s4:#7a8a3a;
+  --code-bg:#eef1ec;
+  --f-body:"IBM Plex Sans KR",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7;padding-inline:16px;padding-block:0 64px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:40px}
+header.hero{padding-top:36px;display:grid;gap:12px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0;text-wrap:balance}
+h3{font-size:16.5px;margin:0}
+p{margin:0;max-width:66ch}
+.lede{font-size:17px;color:var(--muted)}
+nav.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding-block:8px;margin-inline:-16px;padding-inline:16px}
+nav.rail a{font-size:13.5px;white-space:nowrap;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px}
+nav.rail a:hover,nav.rail a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+section{display:grid;gap:16px;scroll-margin-top:56px}
+.sec-h{display:flex;gap:12px;align-items:baseline}
+.sec-n{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-weight:600}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.term{display:grid;gap:4px}
+.term b{font-size:15px}
+.term span{color:var(--muted);font-size:14px}
+code,kbd{font-family:var(--f-mono);font-size:.88em;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--f-mono);font-size:13px;line-height:1.6;background:var(--code-bg);border-radius:8px;padding:14px;margin:0;overflow-x:auto}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.cap{font-size:13px;color:var(--muted)}
+.chip{font-family:var(--f-mono);font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.chip.real{color:var(--accent)} .chip.est{color:var(--warn)} .chip.src{color:var(--muted)}
+.scroll{overflow-x:auto}
+svg text{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+svg .lab{fill:var(--ink);font-family:var(--f-body);font-size:12.5px}
+.readout{font-family:var(--f-mono);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink)}
+/* flow map */
+.flow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media (max-width:720px){.flow{grid-template-columns:1fr}}
+.box{fill:var(--paper);stroke:var(--line);stroke-width:1.5}
+.box.on{fill:var(--accent-soft);stroke:var(--accent)}
+.edge{stroke:var(--line);stroke-width:2;fill:none}
+.edge.on{stroke:var(--accent);stroke-width:3}
+.stepnote{display:grid;gap:8px;align-content:start}
+.stepnote .k{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.stepnote .where{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);word-break:break-all}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500}
+td.num{text-align:right;font-family:var(--f-mono)}
+/* problem log */
+.log{display:grid;gap:12px}
+.log .row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;border-left:3px solid var(--line);padding-left:12px}
+.log .row.hot{border-left-color:var(--hot)}
+.log .row.ok{border-left-color:var(--accent)}
+.log .t{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:3px}
+@media (max-width:520px){.log .row{grid-template-columns:1fr;gap:2px}}
+/* qa */
+details{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details summary{cursor:pointer;font-weight:600;list-style:none}
+details summary::before{content:"Q ";font-family:var(--f-mono);color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .ans{display:grid;gap:8px}
+details .basis{font-size:13.5px;color:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-family:var(--f-mono);font-size:12px;padding:5px 8px;border-radius:6px;z-index:20;transform:translate(10px,-120%)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">LLM 추론 학습 · 0단계 2/2 · 패키징 · Docker · Linux · Git</div>
+  <h1>추론 서버는 코드보다 짐이 무겁다</h1>
+  <p class="lede">vLLM GPU 이미지는 레이어를 다 풀면 21.7GB이고, 그중 12.1GB가 PyTorch와 CUDA 라이브러리를 까는 명령 하나입니다. 이 페이지는 그 무게가 어디서 오는지, 그 무게를 매번 다시 지지 않는 법(캐시와 레이어 순서), 그리고 연결 수천 개를 버티는 Linux 설정 하나를 이 PC에서 직접 잽니다.</p>
+  <div class="readout"><span>이전 <b><a href="stage0.html" style="color:var(--accent)">0-1 이벤트 루프</a></b></span><span>측정 PC <b>Ryzen 9 9950X · GPU 없음 · Docker 29.1.3</b></span><span>코드 <b>llm-inference-lab · stage0/e4–e6</b></span></div>
+</header>
+
+<nav class="rail" aria-label="절 이동">
+  <a href="#concept">① 개념</a><a href="#layers">② 레이어 그림</a><a href="#flow">③ vLLM 이미지 · 코드</a><a href="#numbers">④ 수치</a><a href="#debug">⑤ 문제 해결</a><a href="#qa">⑥ 면접 Q&amp;A</a><a href="#try">⑦ 직접 해보기</a>
+</nav>
+
+<section id="concept">
+  <div class="sec-h"><span class="sec-n">①</span><h2>기초와 개념</h2></div>
+  <div class="grid2">
+    <div class="card term"><b>wheel과 CUDA 빌드</b><span>wheel은 설치만 하면 되는 빌드된 배포 파일입니다. 순수 Python wheel도 있고, torch처럼 컴파일된 네이티브 라이브러리를 담은 wheel도 있습니다. 이 PC(Linux x86-64, Python 3.12)에서 PyPI의 <code>torch==2.9.1</code>은 CUDA 12.8 빌드로 설치됐고, <code>download.pytorch.org/whl/cpu</code>의 것은 CPU 전용이었습니다. 다른 OS · 아키텍처에서는 기본값이 다를 수 있습니다(④ E4).</span></div>
+    <div class="card term"><b>가상환경과 uv 캐시</b><span>venv는 프로젝트마다 따로 둔 site-packages입니다. uv는 내려받은 wheel을 캐시에 한 번 풀고, 새 venv에는 캐시에서 연결합니다. 연결 방식은 clone · hardlink · copy · symlink 중 하나입니다(<code>--link-mode</code>). 이 PC(ext4, uv 0.12.22)에서 실제로 어떻게 연결됐는지는 ④ E4에서 링크 수로 확인합니다.</span></div>
+    <div class="card term"><b>Docker 레이어 캐시</b><span>Dockerfile 명령마다 빌드 캐시 단계가 하나씩 생깁니다. 파일을 바꾸는 명령(COPY, RUN)은 파일시스템 레이어를 만들고, <code>CMD</code> · <code>WORKDIR</code> 같은 명령은 이미지 설정(메타데이터)만 바꿉니다. 어떤 단계의 입력이 바뀌면 그 단계와 <b>그 아래 전부</b>를 다시 만듭니다. 그래서 자주 바뀌는 것(코드)을 아래에, 드물게 바뀌는 것(의존성)을 위에 둡니다.</span></div>
+    <div class="card term"><b>파일 디스크립터와 ulimit</b><span>Linux에서 TCP 연결 하나는 파일 디스크립터(fd) 하나입니다. 프로세스가 열 수 있는 fd 수에는 상한(<code>ulimit -n</code>, RLIMIT_NOFILE)이 있고, 넘으면 새 연결이 「Too many open files」로 실패합니다.</span></div>
+    <div class="card term"><b>Git에는 코드만</b><span>모델 가중치와 venv는 Git에 넣지 않습니다. <code>libtorch_cuda.so</code> 파일 하나가 1.02GB입니다. 가중치는 Hugging Face Hub 같은 저장소에서 받고, 저장소에는 <code>.gitignore</code>로 뺍니다.</span></div>
+    <div class="card term"><b>이 저장소의 흐름</b><span><code>feat/*</code> 브랜치에서 작업 → <code>dev</code>에 합침 → 확인 후 <code>main</code>. 커밋은 한 줄, 실측 결과는 <code>results/</code>에 JSON으로 함께 남깁니다.</span></div>
+  </div>
+</section>
+
+<section id="layers">
+  <div class="sec-h"><span class="sec-n">②</span><h2>레이어 그림: 코드 한 줄을 바꾸면 무엇이 다시 만들어지나</h2></div>
+  <div class="card">
+    <div class="btns"><button id="edit" class="primary">app.py 한 줄 수정 → 다시 빌드</button><button id="reset">처음으로</button></div>
+    <div class="scroll"><svg id="lay" viewBox="0 0 800 300" width="100%" role="img" aria-label="두 Dockerfile의 레이어 캐시"></svg></div>
+    <p class="cap">왼쪽은 의존성을 먼저 복사하는 순서, 오른쪽은 전체를 한 번에 복사하는 순서입니다. 이탤릭 줄은 파일시스템 레이어가 없는 설정 단계입니다. 시간은 ④ E5에서 이 PC로 잰 다시 빌드 시간의 중앙값입니다.</p>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="sec-h"><span class="sec-n">③</span><h2>vLLM 이미지의 무게와 코드</h2></div>
+  <p>이 PC에 받아 둔 vLLM 이미지 두 개를 <code>docker history</code>로 열어, 레이어별 크기(풀린 크기)를 큰 순서로 쌓았습니다. 원자료는 <code>results/vllm_images.json</code>입니다. <span class="chip real">실측</span></p>
+  <div class="card">
+    <div class="scroll"><svg id="img" viewBox="0 0 760 210" width="100%" role="img" aria-label="vLLM 이미지 레이어 크기"></svg></div>
+    <div class="readout" id="imgRead">막대 조각에 마우스를 올리면 그 레이어가 무엇을 설치했는지 보입니다.</div>
+  </div>
+  <div class="card scroll">
+    <h3>「이미지 크기」는 세 가지다</h3>
+    <table>
+      <thead><tr><th>이미지</th><th style="text-align:right">레이어 합 (풀린 크기)</th><th style="text-align:right"><code>image inspect .Size</code></th><th style="text-align:right"><code>docker images</code> SIZE</th></tr></thead>
+      <tbody>
+        <tr><td>vllm-openai (GPU)</td><td class="num">21.73 GB</td><td class="num">9.11 GB</td><td class="num">30.8 GB</td></tr>
+        <tr><td>vllm-openai-cpu v0.27.1</td><td class="num">5.67 GB</td><td class="num">1.77 GB</td><td class="num">7.45 GB</td></tr>
+      </tbody>
+    </table>
+    <p class="cap"><b>두 번째 열은 압축 크기입니다(재확인).</b> CPU 이미지의 레지스트리 manifest에 적힌 압축 레이어 합은 1,772,617,725바이트이고, 로컬 <code>image inspect .Size</code>는 1,772,630,183바이트로 12KB(설정 파일 크기 정도)만 다릅니다(<code>results/vllm_images_manifest.json</code>). 세 번째 열은 두 이미지 모두 앞의 두 열의 합과 맞습니다(21.73 + 9.11 = 30.84, 5.67 + 1.77 = 7.45). 이 PC의 Docker가 containerd 이미지 저장소로 압축본과 풀린 스냅샷을 둘 다 두기 때문으로 보지만, 그 동작 자체는 Docker 문서로 확인하지 않았습니다. <span class="chip real">숫자 확인</span> <span class="chip est">원리 추정</span></p>
+  </div>
+  <div class="card">
+    <h3>코드에서 본 것</h3>
+    <table>
+      <thead><tr><th>위치</th><th>무엇을 하나</th><th>이 페이지와의 연결</th></tr></thead>
+      <tbody>
+        <tr><td><code>docker/Dockerfile:208–212</code></td><td>의존성 목록(requirements)과 설치에 필요한 메타데이터(<code>pyproject.toml</code>, <code>use_existing_torch.py</code>)만 먼저 COPY하고, <code>RUN --mount=type=cache,target=/opt/uv/cache</code>로 설치</td><td>② 왼쪽 순서 + 레이어 밖 캐시(BuildKit)</td></tr>
+        <tr><td><code>docker/Dockerfile:399–402</code></td><td>C++/CUDA 소스(<code>csrc/</code>)는 의존성 설치 뒤에 COPY</td><td>자주 바뀌는 것을 아래에</td></tr>
+        <tr><td><code>vllm/utils/system_utils.py:285</code></td><td><code>set_ulimit(target_soft_limit=65535)</code>: soft 상한이 낮으면 올린다</td><td>④ E6의 1024 → 65536</td></tr>
+        <tr><td><code>vllm/entrypoints/launchers/launcher.py:280</code></td><td>서버를 띄울 때 <code>set_ulimit()</code> 호출</td><td>운영자가 잊어도 엔진이 먼저 올린다</td></tr>
+      </tbody>
+    </table>
+    <p class="cap">코드 기준: vLLM <code>v0.29.1rc0-160-gba21bec851</code>. 이미지는 GPU용 <code>vllm/vllm-openai@sha256:c2f3b1b9…</code>(2026-08-11 빌드, CUDA 13.0.2, linux/amd64)와 <code>vllm/vllm-openai-cpu:v0.27.1-x86_64</code>(<code>sha256:0314b8a7…</code>)입니다. 코드와 이미지의 vLLM 버전이 서로 달라, 줄 번호와 이미지 내용이 정확히 대응하지는 않습니다.</p>
+  </div>
+</section>
+
+<section id="numbers">
+  <div class="sec-h"><span class="sec-n">④</span><h2>수치: 이 PC에서 잰 값</h2></div>
+  <div class="card">
+    <h3>E4. <code>torch==2.9.1</code> 설치: CPU 빌드 vs 기본(CUDA 12.8) 빌드</h3>
+    <p class="cap">빈 uv 캐시에서 처음 설치(cold), 같은 캐시로 새 venv에 다시 설치(warm). Python 3.12.</p>
+    <div class="scroll"><svg id="c4" viewBox="0 0 760 150" width="100%" role="img" aria-label="E4 설치 크기"></svg></div>
+    <p><b>설치 크기 738MB vs 6.97GB(9.4배), 처음 설치 25.5초 vs 460.2초.</b> 두 번째 설치는 0.08초와 0.10초입니다. 6.97GB를 0.1초에 「설치」할 수 있는 이유는 ⑤에 있습니다.</p>
+  </div>
+  <div class="card">
+    <h3>E5. app.py 한 줄 수정 후 다시 빌드: 레이어 순서</h3>
+    <p class="cap">fastapi · uvicorn · numpy를 까는 이미지. 각 3회.</p>
+    <div class="scroll"><svg id="c5" viewBox="0 0 760 130" width="100%" role="img" aria-label="E5 다시 빌드 시간"></svg></div>
+    <p><b>0.93초 vs 9.79초(약 10배).</b> 결과 이미지 크기는 둘 다 같습니다(<code>docker images</code> 306MB, <code>image inspect</code> 72.2MB — ③의 「크기는 세 가지」와 같은 차이). 순서는 크기가 아니라 다시 만드는 시간을 바꿉니다.</p>
+  </div>
+  <div class="card">
+    <h3>E6. 연결 2,000개: 서버의 fd 상한 1024 vs 65536</h3>
+    <p class="cap">서버는 asyncio 에코 서버. 각 연결이 한 줄을 보내고 되돌려 받으면 성공.</p>
+    <div class="scroll"><svg id="c6" viewBox="0 0 760 130" width="100%" role="img" aria-label="E6 연결 성공 수"></svg></div>
+    <p><b>상한 1024에서는 1,011개만 성공하고 989개가 실패했습니다.</b> 65536에서는 2,000개 모두 0.11초에 성공했습니다. 실패 989개는 모두 연결은 됐는데 응답이 3초 안에 오지 않은 경우(echo 단계 TimeoutError)였습니다. 커널은 연결을 대기열에 받아 두었지만 서버 프로세스가 accept하지 못한 것입니다. 그동안 asyncio는 「socket.accept() out of system resource」 오류를 약 6초 동안 147,471번 보고했습니다. 기본 설정이면 이것이 전부 로그에 찍힙니다.</p>
+  </div>
+  <div class="card scroll">
+    <table>
+      <thead><tr><th>실험</th><th>조건</th><th style="text-align:right">값</th><th>무엇을 말하나</th></tr></thead>
+      <tbody>
+        <tr><td>E4</td><td>torch CPU 설치 크기</td><td class="num">738 MB</td><td>CPU 학습 환경은 1GB 안</td></tr>
+        <tr><td>E4</td><td>torch CUDA 설치 크기</td><td class="num">6.97 GB</td><td>GPU 이미지 무게의 출발점</td></tr>
+        <tr><td>E4</td><td>CUDA 처음 설치</td><td class="num">460.2 s</td><td>대부분 내려받기 시간(이 회선 기준)</td></tr>
+        <tr><td>E4</td><td>CUDA 두 번째 설치</td><td class="num">0.10 s</td><td>캐시에서 하드링크(링크 수 3)</td></tr>
+        <tr><td>E4</td><td>venv 두 개가 더 쓴 실제 디스크</td><td class="num">43.9 MB</td><td>겉보기 6.97GB × 2</td></tr>
+        <tr><td>E5</td><td>의존성 먼저 · 다시 빌드</td><td class="num">0.93 s</td><td>pip 레이어 캐시 적중</td></tr>
+        <tr><td>E5</td><td>전체 복사 · 다시 빌드</td><td class="num">9.79 s</td><td>코드 한 줄에 의존성 재설치</td></tr>
+        <tr><td>E6</td><td>fd 1024 · 연결 2,000</td><td class="num">1,011 / 989</td><td>성공 / 실패(실패는 모두 응답 대기 시간 초과)</td></tr>
+        <tr><td>E6</td><td>fd 1024 · 서버 accept 오류</td><td class="num">147,471</td><td>약 6초 동안 asyncio가 보고한 횟수</td></tr>
+        <tr><td>E6</td><td>fd 65536 · 연결 2,000</td><td class="num">2,000 / 0 ✓</td><td>vLLM이 올리는 값 65535와 같은 자릿수</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="debug">
+  <div class="sec-h"><span class="sec-n">⑤</span><h2>문제 해결 과정</h2></div>
+  <div class="log">
+    <div class="row"><div class="t">설계</div><div><b>「처음 설치」를 정말 처음으로 만들었다.</b> 이 PC의 uv 캐시에 이미 torch가 있으면 cold가 warm이 됩니다. 그래서 실험마다 빈 캐시 디렉터리(<code>UV_CACHE_DIR</code>)를 새로 만들었습니다.</div></div>
+    <div class="row hot"><div class="t">의외</div><div><b>6.97GB가 0.10초에 설치됐다.</b> 디스크 속도로는 불가능한 값입니다. <code>libtorch_cuda.so</code>(1.02GB)의 링크 수가 첫 설치 뒤 2, 둘째 설치 뒤 3이었습니다. 캐시, 첫 venv, 둘째 venv가 같은 파일을 가리킵니다(이 PC의 ext4에서 uv는 하드링크로 연결). 캐시와 venv 두 개를 함께 잰 실제 디스크는 7.05GB로, 캐시만일 때(7.00GB)보다 43.9MB 많을 뿐이었습니다. 교훈: <code>du</code>가 말하는 「venv 크기」와 디스크 사용량은 다릅니다.</div></div>
+    <div class="row ok"><div class="t">재확인</div><div><b>상한이 1024인데 성공은 1,011개.</b> 서버가 연결을 받기 전에 연 fd를 하나씩 이름까지 적어 보니(E6b) 13개였습니다: 표준 입출력 3, <code>/dev/null</code> 2, epoll 1, 소켓 4, 파이프 3. 처음 센 14개에는 <code>os.listdir</code>가 세는 동안 잠깐 연 디렉터리 fd 1개가 섞여 있었습니다. 1024 − 13 = 1,011로 성공 수와 정확히 맞습니다. 소켓 4개가 각각 무엇인지(리스닝 소켓, 이벤트 루프의 자기 깨우기 소켓, 프로세스 간 통신)는 이름만으로는 구분하지 못했습니다.</div></div>
+    <div class="row"><div class="t">측정 수정</div><div><b>처음 쓴 「서버는 조용히 accept를 미뤘다」는 틀렸다.</b> 첫 실행에서 서버 로그를 일부러 꺼 두었기 때문에 조용했던 것입니다. asyncio는 accept 자원 오류를 보고합니다(<code>asyncio/selector_events.py:192–198</code>). 검토 뒤 E6가 그 횟수와 클라이언트 실패의 단계 · 종류를 기록하도록 고쳤고, 서버 시작 실패 확인, 빈 포트 자동 선택, 클라이언트 fd 상한 확인도 넣었습니다.</div></div>
+    <div class="row"><div class="t">측정 수정</div><div><b>E4 · E5 결과 파일이 JSON이 아니었다.</b> 셸 스크립트가 <code>bc</code> 출력(<code>.089</code>)을 그대로 넣었습니다. 두 실험을 Python으로 다시 쓰고 다시 쟀습니다. 첫 재실행 때 E5를 E4의 대용량 다운로드와 동시에 돌려 다시 빌드 시간이 27초로 부풀었는데, 이 값은 버리고 E5만 따로 다시 쟀습니다.</div></div>
+    <div class="row ok"><div class="t">재확인</div><div><b>460.2초(처음 잴 때는 564.5초) 중 얼마가 내려받기인가.</b> uv가 고른 것과 같은 wheel 26개(압축 4.07GB)를 목록으로 뽑아(E4 split), curl로 8개씩 내려받는 데 423.4초(초당 9.6MB), 하나씩 압축을 푸는 데 20.1초(풀린 크기 6.96GB)가 걸렸습니다. <b>약 92%가 내려받기</b>입니다. uv는 내려받기와 풀기를 겹쳐 하므로 이 나눔은 상한 · 하한을 보여 줄 뿐이고, 회선 속도는 이 집의 값입니다. 작은 파일 하나(filelock, 0.2MB)는 명령 실수로 빠졌고 기록에 남겼습니다.</div></div>
+    <div class="row hot"><div class="t">환경</div><div><b>이 PC의 Docker에는 buildx가 없어 레거시 빌더로 쟀다.</b> vLLM Dockerfile이 쓰는 <code>RUN --mount=type=cache</code>는 BuildKit 기능이라 레거시 빌더로는 재현할 수 없습니다. ⑦의 연습 3에서 buildx를 설치하고 비교합니다.</div></div>
+    <div class="row ok"><div class="t">연결</div><div><b>vLLM은 E6의 함정을 코드로 막아 두었다.</b> 서버를 띄울 때 <code>set_ulimit()</code>가 soft 상한을 65535로 올립니다(<code>launcher.py:280</code>). 다만 hard 상한보다 높게는 못 올리므로, 컨테이너나 systemd의 hard 상한이 낮으면 경고만 남기고 넘어갑니다(<code>system_utils.py:298</code>의 except).</div></div>
+  </div>
+</section>
+
+<section id="qa">
+  <div class="sec-h"><span class="sec-n">⑥</span><h2>면접 Q&amp;A</h2></div>
+  <div class="btns"><button id="qaopen">모두 펼치기</button><button id="qaclose">모두 접기</button></div>
+  <div style="display:grid;gap:10px" id="qalist"></div>
+</section>
+
+<section id="try">
+  <div class="sec-h"><span class="sec-n">⑦</span><h2>직접 해보기</h2></div>
+  <div class="card">
+    <pre>python3 stage0/e4_torch_wheels.py     # 약 10분, 실행 중 디스크 최대 약 8GB, 끝나면 삭제(KEEP=1이면 남김)
+python3 stage0/e5_docker_layers.py 3
+python3 stage0/e6_fd_limit.py
+./stage0/vllm_images.sh               # 로컬 vLLM 이미지의 레이어 바이트</pre>
+    <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li>E6b의 소켓 4개 중 어느 것이 리스닝 소켓인지 <code>ss -xlp</code> · <code>ss -tlnp</code>와 inode 번호로 맞춰 보세요.</li>
+      <li>E6의 클라이언트 쪽 상한을 1024로 낮추면 실패가 어디서, 어떤 오류로 나는지 확인하세요.</li>
+      <li><code>docker-buildx</code>를 설치하고 Dockerfile.bad의 설치 줄을 <code>RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt</code>로 바꾸세요(<code>--no-cache-dir</code>는 빼야 캐시가 쓰입니다). 한 번 채운 뒤 다시 빌드 시간이 얼마나 줄어드는지 재 보세요.</li>
+      <li>vLLM GPU 이미지의 12.1GB 레이어에서 가장 큰 패키지 다섯 개를 찾아 보세요(<code>docker run --rm --entrypoint du ...</code>).</li>
+    </ol>
+  </div>
+  <p class="cap">다음: <a href="stage1.html" style="color:var(--accent)">1단계 C++ 기초(메모리 순서 · 누적 타입 · CMake · pybind11)</a>, 그다음 2단계 PyTorch 텐서. 2단계는 E4에서 확인한 CPU 빌드(738MB)로 진행합니다.</p>
+</section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function txt(p,x,y,s,a){const t=el('text',Object.assign({x,y},a||{}),p);t.textContent=s;return t}
+const tip=document.getElementById('tip');
+function hover(node,label,cb){node.addEventListener('pointermove',e=>{tip.hidden=false;tip.textContent=label;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';if(cb)cb()});node.addEventListener('pointerleave',()=>tip.hidden=true)}
+
+/* ② layers */
+const L={good:['FROM python:3.12-slim','WORKDIR /app','COPY requirements.txt .','RUN pip install -r requirements.txt','COPY app.py .','CMD python app.py'],
+         bad:['FROM python:3.12-slim','WORKDIR /app','COPY . .','RUN pip install -r requirements.txt','CMD python app.py']};
+const DIRTY={good:4,bad:2}; // first layer whose input changes when app.py changes
+let edited=false,raf=null,prog=1;
+function drawLay(p){
+  const s=document.getElementById('lay');s.innerHTML='';const acc=css('--accent'),hot=css('--hot'),line=css('--line'),paper=css('--paper');
+  [['good',20,'의존성 먼저 COPY','0.93초'],['bad',420,'전체를 한 번에 COPY','9.79초']].forEach(([k,x0,title,t])=>{
+    txt(s,x0,18,title,{class:'lab','font-weight':'700'});
+    L[k].forEach((l,i)=>{const y=30+i*40,dirty=edited&&i>=DIRTY[k],shown=dirty?Math.min(1,Math.max(0,p*L[k].length-(i-DIRTY[k]))):1;
+      const fill=!edited?paper:dirty?(shown>=1?css('--hot-soft'):paper):css('--accent-soft');
+      el('rect',{x:x0,y,width:360,height:32,rx:6,fill,stroke:dirty?hot:(edited?acc:line),'stroke-width':1.5},s);
+      txt(s,x0+12,y+21,l,/^(WORKDIR|CMD)/.test(l)?{'font-size':12,'font-style':'italic'}:{'font-size':12});
+      if(edited)txt(s,x0+348,y+21,dirty?(shown>=1?'다시 만듦':'…'):'캐시 ✓',{'text-anchor':'end',class:'lab',style:'fill:'+(dirty?hot:acc)});
+    });
+    if(edited&&p>=1)txt(s,x0,292,'다시 빌드 '+t,{class:'lab','font-weight':'700'});
+  });
+}
+function run(){edited=true;cancelAnimationFrame(raf);if(matchMedia('(prefers-reduced-motion: reduce)').matches){prog=1;drawLay(1);return}const st=performance.now();const f=n=>{prog=Math.min(1,(n-st)/1600);drawLay(prog);if(prog<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+document.getElementById('edit').onclick=run;
+document.getElementById('reset').onclick=()=>{edited=false;cancelAnimationFrame(raf);prog=1;drawLay(1)};
+
+/* ③ image stacks (docker history sizes, GB) */
+const IMG=[ // results/vllm_images.json: layer bytes (unpacked), largest six; total = sum of all layers
+ ['vllm-openai (GPU)',21.729,[[12.127,'pip: requirements-cuda (torch CUDA, nvidia-* 라이브러리)'],[2.609,'apt: cuda-nvcc 등 CUDA 툴킷'],[2.055,'flashinfer-jit-cache 0.6.16'],[1.574,'KV 커넥터 (Mooncake wheel 등)'],[0.993,'CUDA 개발 라이브러리 (cuBLAS · cuSPARSE · cuSOLVER -dev)'],[0.767,'torch 라이브러리 버전 고정 설치']]],
+ ['vllm-openai-cpu v0.27.1',5.674,[[2.518,'uv pip: requirements/cpu.txt (torch CPU)'],[1.529,'vLLM CPU wheel'],[0.787,'apt: gcc-12, g++-12 등 빌드 도구'],[0.628,'vLLM [audio] 추가 의존성'],[0.122,'uv venv'],[0.088,'베이스 OS']]]
+];
+function drawImg(){
+  const s=document.getElementById('img');s.innerHTML='';const X0=170,X1=720,mx=24,sc=v=>(X1-X0)*v/mx,line=css('--line'),cols=[css('--s2'),css('--s3'),css('--s1'),css('--s4'),css('--muted'),css('--warn')];
+  [0,6,12,18,24].forEach(v=>{el('line',{x1:X0+sc(v),x2:X0+sc(v),y1:10,y2:160,stroke:line,'stroke-width':0.7},s);txt(s,X0+sc(v),178,v+' GB',{'text-anchor':'middle'})});
+  IMG.forEach(([n,tot,ls],r)=>{const y=40+r*70;txt(s,X0-10,y+5,n,{'text-anchor':'end',class:'lab'});let x=X0;
+    ls.forEach(([v,d],i)=>{const w=sc(v);const rect=el('rect',{x:x+1,y:y-16,width:Math.max(1,w-2),height:32,rx:3,fill:cols[i]},s);hover(rect,`${v} GB · ${d}`,()=>{document.getElementById('imgRead').textContent=`${n}: ${v} GB — ${d}`});x+=w});
+    const rest=tot-ls.reduce((a,b)=>a+b[0],0);const rr=el('rect',{x:x+1,y:y-16,width:Math.max(1,sc(rest)-2),height:32,rx:3,fill:'none',stroke:line,'stroke-dasharray':'3 3'},s);hover(rr,`나머지 레이어 합 ${rest.toFixed(2)} GB`);
+    txt(s,X0+sc(tot)+8,y+5,tot.toFixed(2)+' GB',{class:'lab','font-weight':'700'});});
+  txt(s,X0,200,'칠한 조각 = 가장 큰 레이어 6개 · 점선 = 나머지 레이어 합',{});
+}
+
+/* ④ charts */
+function bars(id,rows,mx,unit,ticks,fmt){const s=document.getElementById(id);s.innerHTML='';const X0=200,X1=690,sc=v=>X0+v/mx*(X1-X0),line=css('--line');const H=rows.length*36+14;
+  ticks.forEach(v=>{el('line',{x1:sc(v),x2:sc(v),y1:6,y2:H,stroke:line,'stroke-width':0.7},s);txt(s,sc(v),H+16,v+unit,{'text-anchor':'middle'})});
+  rows.forEach(([n,v,c],i)=>{const y=24+i*36;txt(s,X0-10,y+5,n,{'text-anchor':'end',class:'lab'});const r=el('rect',{x:X0,y:y-11,width:Math.max(3,sc(v)-X0),height:22,rx:4,fill:c},s);hover(r,`${n}: ${fmt(v)}`);txt(s,Math.max(sc(v),X0+3)+8,y+5,fmt(v),{class:'lab'})});}
+function charts(){
+  bars('c4',[['CPU 빌드 (+cpu)',0.738,css('--s1')],['기본 빌드 (+cu128)',6.970,css('--s2')]],8,' GB',[0,2,4,6,8],v=>v.toFixed(2)+' GB · '+(v<1?'25.5 s':'460.2 s')+' cold');
+  bars('c5',[['의존성 먼저 COPY',0.930,css('--s1')],['전체를 한 번에 COPY',9.790,css('--hot')]],10,' s',[0,2,4,6,8,10],v=>v.toFixed(2)+' s');
+  bars('c6',[['fd 상한 1024',1011,css('--hot')],['fd 상한 65536',2000,css('--s1')]],2000,'',[0,500,1000,1500,2000],v=>v.toLocaleString()+' / 2,000 성공');
+}
+
+/* ⑥ Q&A */
+const QA=[
+ ['GPU 추론 이미지는 왜 수십 GB가 되나?','대부분이 PyTorch와 CUDA 라이브러리입니다. 이 PC에서 torch 기본 빌드 하나만 6.97GB였고, vLLM GPU 이미지(레이어를 다 풀면 21.7GB) 중 12.1GB가 그 의존성을 까는 레이어 하나였습니다. 툴킷(nvcc, 2.61GB)과 커널 캐시(flashinfer, 2.06GB)가 뒤를 잇습니다.','E4 · ③ docker history'],
+ ['이미지가 크면 운영에서 무엇이 문제인가?','새 노드에서 첫 pod가 뜨기까지 이미지 pull 시간이 들어갑니다. 오토스케일이 늦어지고, 노드 디스크를 빨리 채웁니다. 대응은 이미지 미리 받기(pre-pull), 레이어를 공유하는 베이스 이미지, 그리고 모델 가중치를 이미지 밖(볼륨이나 캐시)에 두는 것입니다.','E4의 cold 460초가 노드 하나가 처음 겪는 시간과 같은 종류입니다(회선마다 다름)'],
+ ['Dockerfile에서 COPY 순서가 왜 중요한가?','레이어 입력이 바뀌면 그 아래가 전부 다시 만들어지기 때문입니다. 의존성 파일만 먼저 복사해 설치하면, 코드 한 줄 수정에 의존성 설치가 다시 돌지 않습니다. 이 PC에서 0.93초 대 9.79초였습니다.','E5 · vLLM Dockerfile:208–212'],
+ ['추론 서버에서 "Too many open files"가 나면?','연결마다 fd를 하나씩 쓰므로 동시 연결이 프로세스 fd 상한에 닿은 것입니다. soft 상한을 올리고(vLLM은 기동할 때 65535로 올림), 컨테이너 런타임이나 systemd의 hard 상한도 확인합니다. 이 PC에서 상한 1024는 연결 2,000개 중 1,011개만 받았고, 그동안 asyncio가 accept 오류를 147,471번 보고했습니다.','E6 · system_utils.py:285 · launcher.py:280'],
+ ['uv의 두 번째 설치는 왜 그렇게 빠른가?','캐시에 풀어 둔 파일을 새 venv에 연결하기 때문입니다. 연결 방식은 파일시스템과 설정에 따라 clone · hardlink · copy 중 하나이고, 이 PC(ext4)에서는 하드링크였습니다. 6.97GB짜리 설치가 0.10초였고, venv 두 개가 실제로 더 쓴 디스크는 합쳐서 43.9MB였습니다. copy로 떨어지면 이 이점은 사라집니다.','E4 warm · libtorch_cuda.so 링크 수 2 → 3 · 실제 디스크 측정'],
+ ['모델 가중치를 Git이나 이미지에 넣지 않는 이유는?','파일 하나가 GB 단위라 Git 저장소와 이미지 레이어가 모두 무거워지고, 가중치를 바꿀 때마다 이미지를 다시 만들어야 하기 때문입니다. 가중치는 모델 저장소에서 받아 볼륨이나 캐시에 두고, 이미지에는 엔진만 담습니다.','libtorch_cuda.so 한 파일 1.02GB(이 PC에서 확인)']
+];
+document.getElementById('qalist').innerHTML=QA.map(q=>`<details><summary>${q[0]}</summary><div class="ans"><p>${q[1]}</p><p class="basis">근거: ${q[2]}</p></div></details>`).join('');
+document.getElementById('qaopen').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=true);
+document.getElementById('qaclose').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=false);
+
+function all(){drawLay(prog);drawImg();charts()}
+all();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+new MutationObserver(all).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>

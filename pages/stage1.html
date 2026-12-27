@@ -1,0 +1,309 @@
+<title>LLM 추론 1단계 · C++ 기초</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a lab notebook — one reading column, wide figures that break out of it, sticky section rail on top */
+:root{
+  --bg:#f5f6f3; --paper:#ffffff; --ink:#18212b; --muted:#5b6672; --line:#d9ded8;
+  --accent:#0b6e6e; --accent-soft:#dcefed; --hot:#b4442c; --hot-soft:#f7e3dd; --warn:#8a6100;
+  --s1:#0b6e6e; --s2:#b4442c; --s3:#4c5fb0; --s4:#7a8a3a;
+  --code-bg:#eef1ec;
+  --f-body:"IBM Plex Sans KR",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7;padding-inline:16px;padding-block:0 64px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:40px}
+header.hero{padding-top:36px;display:grid;gap:12px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0;text-wrap:balance}
+h3{font-size:16.5px;margin:0}
+p{margin:0;max-width:66ch}
+.lede{font-size:17px;color:var(--muted)}
+nav.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding-block:8px;margin-inline:-16px;padding-inline:16px}
+nav.rail a{font-size:13.5px;white-space:nowrap;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px}
+nav.rail a:hover,nav.rail a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+section{display:grid;gap:16px;scroll-margin-top:56px}
+.sec-h{display:flex;gap:12px;align-items:baseline}
+.sec-n{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-weight:600}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.term{display:grid;gap:4px}
+.term b{font-size:15px}
+.term span{color:var(--muted);font-size:14px}
+code,kbd{font-family:var(--f-mono);font-size:.88em;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--f-mono);font-size:13px;line-height:1.6;background:var(--code-bg);border-radius:8px;padding:14px;margin:0;overflow-x:auto}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.cap{font-size:13px;color:var(--muted)}
+.chip{font-family:var(--f-mono);font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.chip.real{color:var(--accent)} .chip.est{color:var(--warn)} .chip.src{color:var(--muted)}
+.scroll{overflow-x:auto}
+svg text{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+svg .lab{fill:var(--ink);font-family:var(--f-body);font-size:12.5px}
+.readout{font-family:var(--f-mono);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink)}
+/* flow map */
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+@media (max-width:720px){.flow{grid-template-columns:1fr}}
+.box{fill:var(--paper);stroke:var(--line);stroke-width:1.5}
+.box.on{fill:var(--accent-soft);stroke:var(--accent)}
+.edge{stroke:var(--line);stroke-width:2;fill:none}
+.edge.on{stroke:var(--accent);stroke-width:3}
+.stepnote{display:grid;gap:8px;align-content:start}
+.stepnote .k{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.stepnote .where{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);word-break:break-all}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500}
+td.num{text-align:right;font-family:var(--f-mono)}
+/* problem log */
+.log{display:grid;gap:12px}
+.log .row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;border-left:3px solid var(--line);padding-left:12px}
+.log .row.hot{border-left-color:var(--hot)}
+.log .row.ok{border-left-color:var(--accent)}
+.log .t{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:3px}
+@media (max-width:520px){.log .row{grid-template-columns:1fr;gap:2px}}
+/* qa */
+details{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details summary{cursor:pointer;font-weight:600;list-style:none}
+details summary::before{content:"Q ";font-family:var(--f-mono);color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .ans{display:grid;gap:8px}
+details .basis{font-size:13.5px;color:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-family:var(--f-mono);font-size:12px;padding:5px 8px;border-radius:6px;z-index:20;transform:translate(10px,-120%)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">LLM 추론 학습 · 1단계 · C++ 기초</div>
+  <h1>같은 숫자, 다른 순서, 다른 결과</h1>
+  <p class="lede">커널 코드를 읽으려면 C++에서 세 가지가 보여야 합니다. 메모리를 어떤 순서로 읽는지, 어떤 타입에 더하는지, Python과 어디서 만나는지입니다. 같은 데이터를 다른 순서로 읽으면 11배 느려지고, 같은 0.1을 다른 타입에 더하면 100만이 256이 됩니다. vLLM의 RMSNorm 커널은 이 세 가지를 모두 한 화면에 담고 있습니다.</p>
+  <div class="readout"><span>이전 <b><a href="stage0-2.html" style="color:var(--accent)">0-2 패키징 · Docker</a></b></span><span>빌드 <b>g++ 15.2 · C++23 · -O3 · CMake 4.4</b></span><span>코드 <b>llm-inference-lab · stage1/</b></span></div>
+</header>
+
+<nav class="rail" aria-label="절 이동">
+  <a href="#concept">① 개념</a><a href="#mem">② 메모리 그림</a><a href="#flow">③ vLLM 커널 · 코드</a><a href="#numbers">④ 수치</a><a href="#debug">⑤ 문제 해결</a><a href="#qa">⑥ 면접 Q&amp;A</a><a href="#try">⑦ 직접 해보기</a>
+</nav>
+
+<section id="concept">
+  <div class="sec-h"><span class="sec-n">①</span><h2>기초와 개념</h2></div>
+  <div class="grid2">
+    <div class="card term"><b>포인터와 연속 메모리</b><span>행렬 N×N은 메모리에 한 줄로 놓입니다. 행 우선(row-major)이면 <code>m[i][j]</code>의 주소는 <code>m + i*N + j</code>입니다. 포인터는 그 주소를 담는 변수이고, <code>row[j]</code>는 <code>*(row + j)</code>와 같습니다.</span></div>
+    <div class="card term"><b>stride</b><span>다음 원소로 가려면 몇 칸 건너뛰는지입니다. 행을 따라가면 stride 1, 열을 따라가면 stride N입니다. PyTorch 텐서도 <code>stride()</code>를 갖고, 커널은 이 값을 인자로 받습니다(③).</span></div>
+    <div class="card term"><b>소유와 해제(RAII)</b><span><code>std::make_unique&lt;float[]&gt;(n)</code>은 메모리를 잡고, 그 변수가 범위를 벗어날 때 자동으로 돌려줍니다. <code>new</code>/<code>delete</code>를 손으로 짝 맞추지 않습니다.</span></div>
+    <div class="card term"><b>템플릿</b><span><code>template &lt;class T&gt;</code>는 타입을 인자로 받는 코드 틀입니다. 컴파일러가 쓰인 타입마다 따로 코드를 만듭니다. 커널 하나를 fp16 · bf16 · fp32용으로 한 번에 쓰는 방법입니다.</span></div>
+    <div class="card term"><b>누적 타입</b><span>부동소수점은 값이 커질수록 표현 간격이 넓어집니다. 큰 합에 작은 수를 더하면 반올림으로 사라질 수 있습니다. 그래서 입력이 fp16이어도 합은 fp32로 쌓는 것이 기본입니다(④ E8).</span></div>
+    <div class="card term"><b>CMake와 확장 모듈</b><span>CMake는 「무엇을 어떤 옵션으로 컴파일하나」를 적는 빌드 설명서입니다. pybind11은 C++ 함수를 Python 모듈로 내보냅니다. 확장 함수는 GIL을 쥔 채로 시작하므로, 병렬로 돌리려면 스스로 놓아야 합니다(④ E9).</span></div>
+  </div>
+</section>
+
+<section id="mem">
+  <div class="sec-h"><span class="sec-n">②</span><h2>메모리 그림: 같은 행렬을 두 순서로 읽기</h2></div>
+  <div class="card">
+    <div class="btns">
+      <div class="seg" role="group" aria-label="읽는 순서"><button data-ord="row" aria-pressed="true">행을 따라 (stride 1)</button><button data-ord="col" aria-pressed="false">열을 따라 (stride N)</button></div>
+      <button id="mplay" class="primary">재생</button>
+    </div>
+    <div class="scroll"><svg id="memsvg" viewBox="0 0 800 330" width="100%" role="img" aria-label="8×8 행렬과 메모리 줄"></svg></div>
+    <div class="readout" id="memRead"></div>
+    <p class="cap">8×8 행렬, 캐시 줄 하나에 4개 원소가 들어가고 캐시에는 줄 2개만 남는다고 가정한 모형입니다. 실제 이 PC는 캐시 줄 64B(float 16개)이고 행렬은 4096×4096(64MiB)입니다. 실측은 ④ E7.</p>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="sec-h"><span class="sec-n">③</span><h2>vLLM의 RMSNorm 커널에서 같은 것 찾기</h2></div>
+  <p>Python에서 <code>rms_norm</code>을 부르면 CMake로 빌드한 확장 모듈의 C++/CUDA 함수가 실행됩니다. 빌드부터 커널 안쪽까지 여섯 단계를 따라갑니다.</p>
+  <div class="card flow">
+    <div class="stepnote" aria-live="polite">
+      <div class="k" id="fk"></div><h3 id="ft"></h3><p id="fd"></p><div class="where" id="fw"></div>
+      <div class="btns"><button id="fprev">이전</button><button id="fnext" class="primary">다음</button><button id="ffirst">처음</button></div>
+    </div>
+    <pre id="fcode" aria-label="코드 발췌"></pre>
+  </div>
+  <p class="cap">코드 기준: vLLM <code>v0.29.1rc0-160-gba21bec851</code>, Apache-2.0. 발췌는 줄 번호를 확인한 그대로입니다.</p>
+</section>
+
+<section id="numbers">
+  <div class="sec-h"><span class="sec-n">④</span><h2>수치: 이 PC에서 잰 값</h2></div>
+  <div class="card">
+    <h3>E7. 64MiB 행렬의 합: 행 방향 vs 열 방향</h3>
+    <p class="cap">같은 데이터, 같은 덧셈, 같은 결과(<code>same_result: true</code>). 7회 중앙값.</p>
+    <div class="scroll"><svg id="c7" viewBox="0 0 760 110" width="100%" role="img" aria-label="E7 막대"></svg></div>
+    <p><b>6.65ms vs 75.05ms(11.3배).</b> 행 방향은 64B 캐시 줄 하나를 가져오면 float 16개를 연달아 씁니다. 열 방향은 다음 원소가 16KiB 뒤라 매번 다른 줄을 건드리고, 한 열을 내려가는 동안 4,096개 줄(256KiB)을 건드립니다. 이 PC의 L1 데이터 캐시는 코어당 48KiB, L2는 1MiB입니다(<code>results/cpu_caches.json</code>). 크기를 바꿔 본 E7b에서 이 설명을 확인했습니다(⑤).</p>
+    <div class="scroll"><svg id="c7b" viewBox="0 0 760 230" width="100%" role="img" aria-label="E7b 크기별 열/행 비"></svg></div>
+    <p class="cap">E7b: 행렬 한 변 N별 열 방향 / 행 방향(누적 1개) 시간 비. 점선 = 열 하나가 건드리는 캐시 줄이 L1 48KiB를 넘는 지점(N = 768과 1024 사이).</p>
+  </div>
+  <div class="card">
+    <h3>E8. 0.1을 1,000만 번 더하기 (정답 1,000,000)</h3>
+    <p class="cap">입력 타입과 누적 타입을 바꿔 가며. 아래 두 줄은 numpy 교차 확인입니다.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>입력</th><th>누적</th><th style="text-align:right">결과</th><th style="text-align:right">상대 오차</th><th>왜</th></tr></thead>
+      <tbody id="t8"></tbody>
+    </table></div>
+    <p><b>fp16에 쌓으면 256에서, bf16에 쌓으면 32에서 멈춥니다.</b> 그 크기에서 표현 간격이 0.25라 0.1을 더해도 반올림으로 그대로이기 때문입니다. fp32로 차례로 쌓아도 8.8% 넘칩니다. 반면 같은 fp32라도 <b>짝지어 더하면(pairwise) 1,000,000.125</b>로 거의 정확합니다.</p>
+  </div>
+  <div class="card">
+    <h3>E9-A. float32 1,000만 개의 합: Python · C++ · numpy</h3>
+    <div class="scroll"><svg id="c9a" viewBox="0 0 760 170" width="100%" role="img" aria-label="E9-A 막대"></svg></div>
+    <p><b>함수 안 Python 루프 66.1ms, C++ 확장 3.97ms(17배), numpy 2.71ms(24배).</b> 같은 Python 루프도 모듈 최상단에서 돌리면 209ms입니다(⑤). 비교 조건: Python 루프는 미리 <code>tolist()</code>로 바꿔 둔 Python float 리스트(약 320MB)를 돌고, C++과 numpy는 float32 배열(40MB)을 읽습니다. 변환 시간은 재지 않았습니다. 즉 이 배수는 「표현 방식까지 포함한 구현 전체」의 차이이고, numpy는 C++ 확장과 다른 알고리즘(SIMD, 짝지어 더하기)을 쓸 수 있습니다.</p>
+  </div>
+  <div class="card">
+    <h3>E9-B. C++ 확장을 Python 스레드 4개로 동시에 부르면</h3>
+    <div class="scroll"><svg id="c9b" viewBox="0 0 760 140" width="100%" role="img" aria-label="E9-B 막대"></svg></div>
+    <p><b>GIL을 쥔 채면 0.866초(혼자 부를 때 0.216초의 4.0배), GIL을 놓으면 0.220초.</b> C++ 코드라는 것만으로는 병렬이 되지 않습니다. 0-1에서 고친 문장(「C++ 확장이 저절로 GIL을 놓지는 않는다」)을 여기서 직접 확인했습니다.</p>
+  </div>
+</section>
+
+<section id="debug">
+  <div class="sec-h"><span class="sec-n">⑤</span><h2>문제 해결 과정</h2></div>
+  <div class="log">
+    <div class="row hot"><div class="t">막힘</div><div><b>CMake가 Python을 찾지 못했다(<code>missing: Python_INCLUDE_DIRS</code>).</b> 시스템 Python 3.14에는 확장 빌드에 필요한 헤더(<code>Python.h</code>, 패키지 <code>python3.14-dev</code>)가 없었고, 설치에는 sudo가 필요했습니다. uv가 관리하는 Python 3.14.8(헤더 포함)로 venv를 다시 만들어 풀었습니다(<code>uv venv --python-preference only-managed</code>).</div></div>
+    <div class="row ok"><div class="t">재확인</div><div><b>E8이 세 입력값을 모두 0.100000001로 찍은 이유.</b> 따로 재현해 보니(<code>stage1/probes/f16_literal.cpp</code>), GCC 15.2(x86-64)에서 fp16 · bf16 리터럴을 변수에 담지 않고 바로 <code>double</code>로 바꾸면 fp16로 반올림되지 않고 float 정밀도 값(0.10000000149)이 나왔습니다. <code>-O0</code>와 <code>-O2</code>, <code>-fexcess-precision=standard</code>와 <code>fast</code> 모두 같았고, <code>constexpr</code>로 계산해도 같았습니다. 변수에 저장하면 0.0999756으로 반올림됩니다. <b>원인은 초과 정밀도(excess precision)입니다</b>(<code>stage1/probes/f16_excess_precision.cpp</code> → <code>results/e8_excess_precision_probe.txt</code>). GCC는 이 빌드 대상(기본 x86-64, <code>-mavx512fp16</code> 없음)에서 fp16 리터럴과 fp16 연산의 값을 float 정밀도로 들고 있습니다. C++23 [expr.pre]/6은 부동소수 식의 값을 타입보다 높은 정밀도로 들고 있어도 된다고 허용하고, 캐스트와 대입만은 그 타입으로의 변환을 하게 합니다. 그래서 ① <code>(double)0.1f16</code>은 0.100000001(float 값이 그대로 double로), ② <code>(double)(std::float16_t)0.1f16</code>처럼 fp16로 먼저 캐스트하면 0.0999756, ③ <code>a + b</code>를 바로 출력하면 0.2999268, 변수에 대입한 뒤 출력하면 0.2998047이었습니다. <code>-fexcess-precision=16</code>(연산마다 결과를 fp16로 반올림하게 하는 옵션. 계산 자체는 여전히 float 명령일 수 있음)으로 빌드하면 네 경우 모두 fp16 값이 나왔습니다. 컴파일러 결함이 아니라 표준이 허용하는 동작이고, 옵션으로 끌 수 있습니다. E8의 누적은 매 단계 변수에 대입하므로 이 영향을 받지 않습니다(③의 대입 쪽). 교훈: 저정밀 타입의 값을 확인할 때는 그 타입의 변수를 거쳐 읽습니다. <span class="chip ok">재확인 2026-11-14</span></div></div>
+    <div class="row hot"><div class="t">의심</div><div><b>Python 루프 1,000만 번이 66ms라 너무 빨라 보였다.</b> 따로 재 보니 모듈 최상단에서는 209ms, 함수 안에서는 66ms였습니다. 함수 안의 변수는 지역 변수 슬롯으로, 최상단의 변수는 딕셔너리로 찾기 때문입니다. 이 차이도 E9에 기록했습니다.</div></div>
+    <div class="row ok"><div class="t">확인</div><div><b>E8의 fp32 결과를 numpy로 교차 확인했다.</b> numpy의 차례대로 더하기(<code>cumsum</code>)가 C++과 같은 1,087,936.875와 1,087,937을 냈습니다. 같은 fp32로 짝지어 더하는 <code>np.sum</code>은 1,000,000.125였습니다. 덧셈 한 번이 실제로 더하는 양을 합의 크기별로 추적하니(<code>e8_rounding_trace</code>), 합이 30만 근처에서는 0.09375(덜 더함), 2<sup>19</sup>(약 52만)를 넘으면 0.125(25% 더 더함)였고, <b>fp16 입력(0.0999756)과 fp32 입력(0.1)이 모든 구간에서 똑같은 양을 더했습니다.</b> 두 결과가 거의 같은 이유가 이것입니다.</div></div>
+    <div class="row ok"><div class="t">재확인</div><div><b>행 방향 10.1GB/s는 메모리가 아니라 덧셈 사슬이 정했다.</b> 행렬 크기를 256KiB(캐시 안)에서 1GiB(DRAM)까지 바꿔도 행 방향 하나짜리 누적은 원소당 0.38–0.40ns로 같았습니다(E7b). 메모리가 병목이라면 크기에 따라 달라져야 합니다. 누적 변수를 8개로 나누면 0.167ns(약 24GB/s)로 빨라졌습니다. 그래서 E7의 11.3배는 「느린 행 방향」과의 비교이고, 8개 누적과 비교하면 열 방향(4.21ns)은 약 25배 느립니다. 처음 E7b는 컴파일러가 결과를 쓰지 않는 계산을 지워 0ns가 나왔고, 결과를 쓰게 만든 뒤 다시 쟀습니다.</div></div>
+    <div class="row ok"><div class="t">재확인</div><div><b>열 방향이 느린 것은 L1 용량 경계 때문이다(간접 확인).</b> 이 PC에서는 하드웨어 카운터(perf)가 커널 설정(<code>perf_event_paranoid=4</code>)으로 막혀 있어, 대신 행렬 크기를 바꿨습니다. 열 하나를 내려가며 건드리는 캐시 줄이 L1(48KiB) 안에 들어가는 N ≤ 768에서는 열/행 비가 1.5–2.2배였고, 64KiB가 되는 N = 1024에서 6.5배로 뛰었습니다. 그 뒤로는 10–12배입니다. L2(1MiB) 경계(N = 16384)에서는 12.5배로 조금 더 올랐지만, 그보다 큰 N은 재지 않았습니다.</div></div>
+  </div>
+</section>
+
+<section id="qa">
+  <div class="sec-h"><span class="sec-n">⑥</span><h2>면접 Q&amp;A</h2></div>
+  <div class="btns"><button id="qaopen">모두 펼치기</button><button id="qaclose">모두 접기</button></div>
+  <div style="display:grid;gap:10px" id="qalist"></div>
+</section>
+
+<section id="try">
+  <div class="sec-h"><span class="sec-n">⑦</span><h2>직접 해보기</h2></div>
+  <div class="card">
+    <pre>uv venv --python-preference only-managed --python 3.14 .venvs/lab
+VIRTUAL_ENV=.venvs/lab uv pip install cmake pybind11 numpy
+PATH=$PWD/.venvs/lab/bin:$PATH cmake -S stage1 -B stage1/build \
+  -DPython_EXECUTABLE=$PWD/.venvs/lab/bin/python \
+  -Dpybind11_DIR=$(.venvs/lab/bin/python -m pybind11 --cmakedir)
+PATH=$PWD/.venvs/lab/bin:$PATH cmake --build stage1/build -j 16
+stage1/build/e7_stride
+stage1/build/e8_half_accum
+.venvs/lab/bin/python stage1/e8_crosscheck.py
+.venvs/lab/bin/python stage1/e9_python_meets_cpp.py stage1/build</pre>
+    <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li>E7의 <code>double s</code>를 4개로 나눠 번갈아 더하면(<code>s0..s3</code>) 행 방향이 얼마나 빨라지나? 열 방향은?</li>
+      <li>E8에 「짝지어 더하기」(배열을 반씩 나눠 더하기를 반복)를 C++로 구현해 fp16 누적에서도 정답에 가까워지는지 보세요.</li>
+      <li>E9의 <code>burn_nogil</code>에서 GIL을 놓은 상태로 Python 객체를 건드리면 어떻게 되나? (결과보다 위험을 설명해 보세요.)</li>
+      <li>vLLM <code>layernorm_kernels.cu</code>에서 <code>input_stride_d2</code>가 hidden 크기와 다를 수 있는 경우를 찾아보세요.</li>
+    </ol>
+  </div>
+  <p class="cap">다음: <a href="stage2.html" style="color:var(--accent)">2단계 PyTorch 텐서(dtype · device · stride · <code>inference_mode</code>)</a>. E7의 stride와 E8의 누적 타입이 그대로 이어집니다.</p>
+</section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function txt(p,x,y,s,a){const t=el('text',Object.assign({x,y},a||{}),p);t.textContent=s;return t}
+const tip=document.getElementById('tip');
+function hover(node,label){node.addEventListener('pointermove',e=>{tip.hidden=false;tip.textContent=label;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'});node.addEventListener('pointerleave',()=>tip.hidden=true)}
+const R={ // results/e7, e7b, e8, e8_crosscheck, e9 (2026-11-13/14)
+ e7b:[[256,1.54],[512,2.21],[768,1.7],[1024,6.52],[2048,10.73],[4096,11.06],[8192,10.46],[16384,12.49]],
+ e7:{row:6.654,col:75.050,rowg:10.09,colg:0.89},
+ e8:[['fp16','fp16',256.0,0.999744,'합 256에서 간격 0.25 → 0.1이 사라짐'],['bf16','bf16',32.0,0.999968,'합 32에서 간격 0.25'],['fp16','fp32 (차례로)',1087936.875,0.08793687,'합이 커지면 간격 0.0625 → 0.125씩 더해짐'],['bf16','fp32 (차례로)',1087940.0,0.08794,'같음'],['fp32','fp32 (차례로)',1087937.0,0.087937,'같음'],['fp32','fp64 (차례로)',1000000.014901,1.490116e-08,'간격이 충분히 좁음'],['fp32','fp32 짝지어 (numpy)',1000000.125,1.25e-7,'작은 수끼리 먼저 더함'],['fp16','fp32 짝지어 (numpy)',999755.875,null,'입력 0.0999756 × 1,000만 = 999,755.86']],
+ e9a:{fn:0.06614513602107763,mod:0.20899394620209932,cpp:0.00396951287984848,np:0.002708772197365761},
+ e9b:{one:0.21628133207559586,hold:0.866131586022675,rel:0.21959465369582176}
+};
+
+/* ② memory model */
+const M=8,LINE=4,CAP=2;let ord='row',raf=null,stepN=M*M;
+function trace(o){const seq=[];for(let a=0;a<M;a++)for(let b=0;b<M;b++){const i=o==='row'?a:b,j=o==='row'?b:a;seq.push(i*M+j)}
+  const cache=[],ev=[];let miss=0;seq.forEach(addr=>{const ln=Math.floor(addr/LINE);const hit=cache.includes(ln);if(!hit){miss++;cache.push(ln);if(cache.length>CAP)cache.shift()}ev.push({addr,hit,miss})});return ev}
+function drawMem(k){
+  const s=document.getElementById('memsvg');s.innerHTML='';const ev=trace(ord),acc=css('--accent'),hot=css('--hot'),line=css('--line'),paper=css('--paper'),soft=css('--accent-soft'),hs=css('--hot-soft');
+  const seen=new Map();ev.slice(0,k).forEach(e=>seen.set(e.addr,e.hit));const cur=k>0?ev[k-1]:null;
+  txt(s,20,18,'행렬 (2차원으로 보기)',{class:'lab','font-weight':'700'});
+  for(let i=0;i<M;i++)for(let j=0;j<M;j++){const a=i*M+j,x=20+j*30,y=28+i*30;const st=seen.get(a);
+    el('rect',{x,y,width:27,height:27,rx:3,fill:st===undefined?paper:(st?soft:hs),stroke:cur&&cur.addr===a?css('--ink'):line,'stroke-width':cur&&cur.addr===a?2:1},s);
+    txt(s,x+13.5,y+18,a,{'text-anchor':'middle','font-size':10})}
+  txt(s,300,18,'메모리 (실제로는 한 줄) · 캐시 줄 = 4칸',{class:'lab','font-weight':'700'});
+  for(let a=0;a<M*M;a++){const r=Math.floor(a/16),c=a%16,x=300+c*30,y=28+r*44;const st=seen.get(a);
+    if(a%LINE===0)el('rect',{x:x-2,y:y-2,width:LINE*30-2,height:31,rx:4,fill:'none',stroke:line,'stroke-dasharray':'3 2'},s);
+    el('rect',{x,y,width:27,height:27,rx:3,fill:st===undefined?paper:(st?soft:hs),stroke:cur&&cur.addr===a?css('--ink'):line,'stroke-width':cur&&cur.addr===a?2:1},s);
+    txt(s,x+13.5,y+18,a,{'text-anchor':'middle','font-size':10})}
+  el('rect',{x:300,y:220,width:14,height:14,rx:3,fill:soft,stroke:line},s);txt(s,320,232,'캐시에 있던 줄에서 읽음',{class:'lab'});
+  el('rect',{x:500,y:220,width:14,height:14,rx:3,fill:hs,stroke:line},s);txt(s,520,232,'메모리에서 줄을 새로 가져옴',{class:'lab'});
+  const miss=k>0?ev[k-1].miss:0;
+  document.getElementById('memRead').innerHTML=`<span>읽은 원소 <b>${k}/${M*M}</b></span><span>메모리에서 가져온 캐시 줄 <b>${miss}</b></span><span>${ord==='row'?'행 방향: 줄 하나를 가져오면 4칸을 다 씀 → 최대 16줄':'열 방향: 다음 칸이 8칸 뒤라 거의 매번 새 줄 → 최대 64줄'}</span>`;
+}
+function mplay(){cancelAnimationFrame(raf);if(matchMedia('(prefers-reduced-motion: reduce)').matches){stepN=M*M;drawMem(stepN);return}const st=performance.now();const f=n=>{stepN=Math.min(M*M,Math.floor((n-st)/70));drawMem(stepN);if(stepN<M*M)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+document.querySelectorAll('[data-ord]').forEach(b=>b.addEventListener('click',()=>{ord=b.dataset.ord;document.querySelectorAll('[data-ord]').forEach(x=>x.setAttribute('aria-pressed',x===b));mplay()}));
+document.getElementById('mplay').onclick=mplay;
+
+/* ③ steps */
+const S=[
+ {k:'1/6 · 빌드',t:'CMake가 확장 모듈을 만든다',d:'vLLM의 C++/CUDA 연산은 CMake로 빌드되는 Python 확장 모듈 _C_stable_libtorch에 들어 있습니다. 예전 _C 확장은 이제 ROCm 전용입니다. E9의 labext와 같은 종류입니다.',w:'CMakeLists.txt:367 (Legacy _C, ROCm only) · CMakeLists.txt:397 (_C_stable_libtorch)',c:'# Legacy _C extension (ROCm only — CUDA ops migrated to _C_stable_libtorch)\n...\n  # _C_stable_libtorch extension (ops registered via STABLE_TORCH_LIBRARY)'},
+ {k:'2/6 · Python과 만나는 곳',t:'연산의 이름과 인자 타입을 등록한다',d:'pybind11 대신 PyTorch의 op 등록을 씁니다. 등록한 이름(rms_norm)으로 Python에서 torch.ops._C.rms_norm(...)처럼 부릅니다(vllm/_custom_ops.py:245). 인자 형식(schema)도 문자열로 적습니다.',w:'csrc/libtorch_stable/torch_bindings.cpp:10 · :367',c:'STABLE_TORCH_LIBRARY_FRAGMENT(_C, ops) {\n...\n      "rms_norm(Tensor! result, Tensor input, Tensor? weight, float epsilon) "'},
+ {k:'3/6 · 템플릿',t:'커널 하나를 여러 dtype으로',d:'scalar_t가 fp16 · bf16 · fp32 중 무엇이든 같은 코드에서 커널이 만들어집니다. VEC_SIZE, NUM_DIMS, HasWeight도 컴파일 시점에 정해지는 템플릿 인자입니다.',w:'csrc/libtorch_stable/layernorm_kernels.cu:14–15',c:'template <typename scalar_t, int VEC_SIZE, int NUM_DIMS, bool HasWeight>\n__global__ void rms_norm_kernel('},
+ {k:'4/6 · 포인터와 stride',t:'포인터 하나와 건너뛸 칸 수',d:'입력은 scalar_t 포인터 하나로 들어오고, 바깥 차원(행)을 몇 칸씩 건너뛸지(stride)를 따로 받습니다. E7의 m + i*N과 같은 계산입니다. 단 마지막 차원(hidden)은 연속이어야 합니다. 마지막 차원의 stride가 1이 아니면, 커널을 부르기 전에 래퍼가 입력을 연속 메모리로 복사합니다.',w:'csrc/libtorch_stable/layernorm_kernels.cu:17–18 (커널) · :224–226 (래퍼의 contiguous 복사)',c:'    const scalar_t* __restrict__ input,   // [..., hidden_size]\n    const int64_t input_stride_d2,        // input.stride(-2)'},
+ {k:'5/6 · 누적 타입',t:'입력은 scalar_t, 합은 float',d:'입력이 fp16이든 bf16이든, 제곱합은 float에 쌓습니다. E8에서 fp16에 쌓으면 256에서 멈추던 바로 그 문제를 피하는 줄입니다.',w:'csrc/libtorch_stable/layernorm_kernels.cu:29 · :57–58',c:'  float variance = 0.0f;\n...\n      float x = static_cast<float>(vec.val[i]);\n      variance += x * x;'},
+ {k:'6/6 · 나눠서 더하기',t:'스레드별 부분합을 나무 모양으로 합친다',d:'블록 안 스레드들이 각자 몇 개의 원소를 차례로 더해 부분합을 만든 뒤, cub::BlockReduce로 합칩니다. 기본 알고리즘(BLOCK_REDUCE_WARP_REDUCTIONS)은 워프 안에서 부분합을 로그 단계로 합치고, 워프 결과를 다시 합칩니다(CCCL 12.9.27 헤더에서 확인. vLLM 이미지의 CUDA 13 CCCL은 읽지 않음). 긴 사슬 하나로 더하지 않는다는 점에서 E8의 「짝지어 더하기」와 같은 쪽입니다.',w:'csrc/libtorch_stable/layernorm_kernels.cu:68–70',c:'  using BlockReduce = cub::BlockReduce<float, 1024>;\n  __shared__ typename BlockReduce::TempStorage reduceStore;\n  variance = BlockReduce(reduceStore).Reduce(variance, CubAddOp{}, blockDim.x);'}
+];
+let fi=0;function drawFlow(){const s=S[fi];fk.textContent=s.k;ft.textContent=s.t;fd.textContent=s.d;fw.textContent=s.w;document.getElementById('fcode').textContent=s.c}
+const fk=document.getElementById('fk'),ft=document.getElementById('ft'),fd=document.getElementById('fd'),fw=document.getElementById('fw');
+document.getElementById('fnext').onclick=()=>{fi=Math.min(S.length-1,fi+1);drawFlow()};
+document.getElementById('fprev').onclick=()=>{fi=Math.max(0,fi-1);drawFlow()};
+document.getElementById('ffirst').onclick=()=>{fi=0;drawFlow()};
+
+/* ④ */
+function bars(id,rows,mx,unit,ticks,fmt,X0){const s=document.getElementById(id);s.innerHTML='';X0=X0||220;const X1=690,sc=v=>X0+v/mx*(X1-X0),line=css('--line');const H=rows.length*36+14;
+  ticks.forEach(v=>{el('line',{x1:sc(v),x2:sc(v),y1:6,y2:H,stroke:line,'stroke-width':0.7},s);txt(s,sc(v),H+16,v+unit,{'text-anchor':'middle'})});
+  rows.forEach(([n,v,c],i)=>{const y=24+i*36;txt(s,X0-10,y+5,n,{'text-anchor':'end',class:'lab'});const r=el('rect',{x:X0,y:y-11,width:Math.max(3,sc(v)-X0),height:22,rx:4,fill:c},s);hover(r,`${n}: ${fmt(v)}`);txt(s,Math.max(sc(v),X0+3)+8,y+5,fmt(v),{class:'lab'})});}
+function charts(){
+  bars('c7',[['행 방향 (stride 1)',R.e7.row,css('--s1')],['열 방향 (stride 4096)',R.e7.col,css('--hot')]],80,' ms',[0,20,40,60,80],v=>v.toFixed(2)+' ms');
+  bars('c9a',[['Python 루프 · 함수 안',R.e9a.fn*1e3,css('--s3')],['Python 루프 · 모듈 최상단',R.e9a.mod*1e3,css('--muted')],['C++ 확장 (pybind11)',R.e9a.cpp*1e3,css('--s1')],['numpy.sum',R.e9a.np*1e3,css('--s4')]],220,' ms',[0,50,100,150,200],v=>v.toFixed(2)+' ms');
+  bars('c9b',[['혼자 1번',R.e9b.one,css('--muted')],['스레드 4개 · GIL 쥔 채',R.e9b.hold,css('--hot')],['스레드 4개 · GIL 놓음',R.e9b.rel,css('--s1')]],1,' s',[0,0.25,0.5,0.75,1],v=>v.toFixed(3)+' s');
+}
+document.getElementById('t8').innerHTML=R.e8.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="num">${r[2].toLocaleString(undefined,{maximumFractionDigits:6})}</td><td class="num">${r[3]===null?'—':(r[3]<1e-3?r[3].toExponential(1):(r[3]*100).toFixed(2)+'%')}</td><td>${r[4]}</td></tr>`).join('');
+
+/* ⑥ */
+const QA=[
+ ['텐서가 contiguous하지 않으면 무엇이 문제인가?','어떤 stride로 실제로 읽게 되는지에 달렸습니다. 행을 하나 걸러 고른 view는 contiguous가 아니어도 각 행 안은 연속이라 빠르게 읽힙니다. 반대로 커널이 건너뛰며 읽는 방향이 되면 캐시 줄을 낭비합니다. E7은 같은 연속 메모리를 읽는 순서만 바꾼 실험인데, stride 1은 6.65ms, stride 4096은 75.05ms였습니다. vLLM RMSNorm은 마지막 차원이 연속이 아니면 아예 복사부터 합니다.','E7(읽는 순서 실험) · layernorm_kernels.cu:17–18, 224–226'],
+ ['fp16 모델인데 왜 커널 안에서 float로 계산하나?','합이 커지면 fp16의 표현 간격이 넓어져 작은 값이 더해지지 않기 때문입니다. 0.1을 1,000만 번 더하면 fp16 누적은 256에서 멈췄습니다. vLLM RMSNorm도 입력을 float로 바꿔 제곱합을 float에 쌓습니다.','E8 · layernorm_kernels.cu:29, 57–58'],
+ ['fp32로 쌓아도 틀릴 수 있나?','네. 1,000만 번을 차례로 더하면 fp32도 8.8% 넘쳤습니다. 같은 fp32라도 짝지어 더하면(pairwise, GPU의 블록 리덕션과 같은 모양) 1,000,000.125로 거의 정확했습니다. 타입만큼 더하는 순서가 중요합니다.','E8 · numpy 교차 확인 · BlockReduce (:68–70)'],
+ ['C++로 짜면 Python 스레드에서 자동으로 병렬이 되나?','아닙니다. 확장 함수는 GIL을 쥔 채 시작합니다. 이 PC에서 스레드 4개로 부르면 GIL을 쥔 채는 혼자의 4.0배 시간(직렬), GIL을 놓으면 혼자와 같은 시간(병렬)이었습니다. 놓은 동안에는 Python 객체를 건드리면 안 됩니다.','E9-B · labext.cpp burn_nogil'],
+ ['템플릿은 커널에서 왜 쓰나?','dtype과 벡터 폭 같은 값을 컴파일 시점에 정해, 경우마다 따로 최적화된 코드를 만들기 위해서입니다. vLLM의 rms_norm_kernel은 scalar_t, VEC_SIZE, NUM_DIMS, HasWeight를 템플릿 인자로 받습니다.','layernorm_kernels.cu:14'],
+ ['Python 루프를 C++로 바꾸면 몇 배 빨라지나?','경우마다 다릅니다. 이 PC에서 1,000만 개 합은 함수 안 Python 루프 66ms, C++ 확장 3.97ms(17배), numpy 2.71ms였습니다. 같은 Python 루프도 모듈 최상단이면 209ms이고, Python 쪽은 float 객체 리스트(8배 큰 메모리)를 돌았습니다. 비교 기준(변수 범위, 데이터 표현, 변환 포함 여부)을 먼저 밝혀야 합니다.','E9-A']
+];
+document.getElementById('qalist').innerHTML=QA.map(q=>`<details><summary>${q[0]}</summary><div class="ans"><p>${q[1]}</p><p class="basis">근거: ${q[2]}</p></div></details>`).join('');
+document.getElementById('qaopen').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=true);
+document.getElementById('qaclose').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=false);
+
+function c7b(){const s=document.getElementById('c7b');s.innerHTML='';const X0=70,X1=720,Y0=190,Y1=14,xi=i=>X0+i*(X1-X0)/7,yv=v=>Y0-v/14*(Y0-Y1),line=css('--line'),c=css('--hot');
+  [0,2,4,6,8,10,12,14].forEach(v=>{el('line',{x1:X0,x2:X1,y1:yv(v),y2:yv(v),stroke:line,'stroke-width':0.7},s);txt(s,X0-8,yv(v)+4,v+'×',{'text-anchor':'end'})});
+  R.e7b.forEach(([n],i)=>txt(s,xi(i),Y0+18,n,{'text-anchor':'middle'}));txt(s,(X0+X1)/2,Y0+36,'행렬 한 변 N',{'text-anchor':'middle'});
+  const bx=(xi(2)+xi(3))/2;el('line',{x1:bx,x2:bx,y1:Y1,y2:Y0,stroke:css('--warn'),'stroke-width':1.5,'stroke-dasharray':'4 3'},s);txt(s,bx+6,Y1+12,'L1 48KiB 경계',{style:'fill:'+css('--warn')});
+  const pts=R.e7b.map(([n,v],i)=>[xi(i),yv(v)]);el('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:c,'stroke-width':2},s);
+  R.e7b.forEach(([n,v],i)=>{el('circle',{cx:pts[i][0],cy:pts[i][1],r:5,fill:c,stroke:css('--paper'),'stroke-width':2},s);const h=el('circle',{cx:pts[i][0],cy:pts[i][1],r:14,fill:'transparent'},s);hover(h,`N=${n}: 열/행 ${v}배 · 열 하나가 건드리는 줄 ${n*64/1024}KiB`)});}
+function all(){drawMem(stepN);drawFlow();charts();c7b()}
+all();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+new MutationObserver(all).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>

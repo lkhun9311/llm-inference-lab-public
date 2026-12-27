@@ -1,0 +1,298 @@
+<title>LLM 추론 19단계 · speculative decoding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a lab notebook — one reading column, wide figures that break out of it, sticky section rail on top */
+:root{
+  --bg:#f5f6f3; --paper:#ffffff; --ink:#18212b; --muted:#5b6672; --line:#d9ded8;
+  --accent:#0b6e6e; --accent-soft:#dcefed; --hot:#b4442c; --hot-soft:#f7e3dd; --warn:#8a6100;
+  --s1:#0b6e6e; --s2:#b4442c; --s3:#4c5fb0; --s4:#7a8a3a;
+  --code-bg:#eef1ec;
+  --f-body:"IBM Plex Sans KR",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7;padding-inline:16px;padding-block:0 64px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:40px}
+header.hero{padding-top:36px;display:grid;gap:12px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0;text-wrap:balance}
+h3{font-size:16.5px;margin:0}
+p{margin:0;max-width:66ch}
+.lede{font-size:17px;color:var(--muted)}
+nav.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding-block:8px;margin-inline:-16px;padding-inline:16px}
+nav.rail a{font-size:13.5px;white-space:nowrap;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px}
+nav.rail a:hover,nav.rail a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+section{display:grid;gap:16px;scroll-margin-top:56px}
+.sec-h{display:flex;gap:12px;align-items:baseline}
+.sec-n{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-weight:600}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.term{display:grid;gap:4px}
+.term b{font-size:15px}
+.term span{color:var(--muted);font-size:14px}
+code,kbd{font-family:var(--f-mono);font-size:.88em;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--f-mono);font-size:13px;line-height:1.6;background:var(--code-bg);border-radius:8px;padding:14px;margin:0;overflow-x:auto}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.cap{font-size:13px;color:var(--muted)}
+.chip{font-family:var(--f-mono);font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.chip.real{color:var(--accent)} .chip.est{color:var(--warn)} .chip.src{color:var(--muted)} .chip.ok{color:var(--accent)}
+.scroll{overflow-x:auto}
+.scroll table{min-width:560px}
+svg text{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+svg .lab{fill:var(--ink);font-family:var(--f-body);font-size:12.5px}
+.readout{font-family:var(--f-mono);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+@media (max-width:720px){.flow{grid-template-columns:1fr}}
+.stepnote{display:grid;gap:8px;align-content:start}
+.stepnote .k{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.stepnote .where{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);word-break:break-all}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500}
+td.num{text-align:right;font-family:var(--f-mono)}
+td.zero{color:var(--accent);font-weight:600}
+.log{display:grid;gap:12px}
+.log .row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;border-left:3px solid var(--line);padding-left:12px}
+.log .row.hot{border-left-color:var(--hot)}
+.log .row.ok{border-left-color:var(--accent)}
+.log .t{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:3px}
+@media (max-width:520px){.log .row{grid-template-columns:1fr;gap:2px}}
+details{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details summary{cursor:pointer;font-weight:600;list-style:none}
+details summary::before{content:"Q ";font-family:var(--f-mono);color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .ans{display:grid;gap:8px}
+details .basis{font-size:13.5px;color:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-family:var(--f-mono);font-size:12px;padding:5px 8px;border-radius:6px;z-index:20;transform:translate(10px,-120%)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">LLM 추론 학습 · 19단계 · speculative decoding (CPU)</div>
+  <h1>검증은 거의 공짜였고, 승부는 draft가 얼마나 맞히느냐였다</h1>
+  <p class="lede">3~4단계에서 직접 짠 모델과 KV 캐시 위에 speculative decoding을 처음부터 구현했습니다. draft k개를 target forward 한 번으로 검증하고, 거절되면 KV 캐시를 되돌립니다. greedy 출력은 64회 실행 모두 일반 greedy와 토큰 하나까지 같았고(E32), sampling은 테스트에서 target 분포와 정확히 같았습니다(E33). 이 CPU에서 SmolLM2-135M은 토큰 9개를 검증하는 데 1개 decode와 거의 같은 시간이 들었습니다. 그래서 모델 없이 앞 문맥을 찾아 보는 n-gram draft가 최대 <b>5.3배</b> 빨랐고, 학습하지 않은 self-draft는 수락률이 낮아 <b>항상 느렸습니다</b>(E34).</p>
+  <div class="readout"><span>이전 <b><a href="stage14.html" style="color:var(--accent)">14단계 벤치마크</a></b></span><span>모델 <b>GPT-2, SmolLM2-135M (fp32)</b></span><span>코드 <b>llm-inference-lab, stage19/</b></span></div>
+</header>
+
+<nav class="rail" aria-label="절 이동">
+  <a href="#concept">① 개념</a><a href="#model">② 비용 모델</a><a href="#flow">③ 엔진 코드</a><a href="#numbers">④ 수치</a><a href="#debug">⑤ 문제 해결</a><a href="#qa">⑥ 면접 Q&amp;A</a><a href="#try">⑦ 직접 해보기</a>
+</nav>
+
+<section id="concept">
+  <div class="sec-h"><span class="sec-n">①</span><h2>기초와 개념</h2></div>
+  <div class="grid2">
+    <div class="card term"><b>draft와 검증</b><span>proposer가 다음 토큰 k개(d<sub>1</sub>..d<sub>k</sub>)를 싸게 추측합니다. target은 [pending, d<sub>1</sub>..d<sub>k</sub>]를 forward 한 번에 넣어 분포 k+1개(P<sub>0</sub>..P<sub>k</sub>)를 얻습니다. P<sub>i</sub>는 d<sub>1</sub>..d<sub>i</sub> 뒤의 분포입니다. 한 스텝에 토큰이 1~k+1개 나옵니다.</span></div>
+    <div class="card term"><b>pending과 캐시 되돌리기</b><span>캐시에는 마지막으로 나온 토큰(pending)을 뺀 모든 토큰이 들어 있습니다. 검증 뒤에는 pending과 수락된 draft만 남기고, 거절된 토큰과 그 뒤 항목은 <code>cache.len</code>을 되돌려 버립니다. 다음 쓰기가 그 자리를 덮어씁니다(<code>stage19/specdec.py</code>).</span></div>
+    <div class="card term"><b>greedy 수락</b><span>d<sub>i</sub>가 argmax P<sub>i−1</sub>과 같으면 수락합니다. 처음 다른 자리에서는 argmax를 내고 끝내고, 모두 수락하면 argmax P<sub>k</sub>를 bonus로 냅니다. 출력은 일반 greedy와 같아야 합니다.</span></div>
+    <div class="card term"><b>rejection sampling</b><span>확률 min(1, p(d)/q(d))로 수락하고, 거절하면 max(0, p − q)를 정규화한 분포에서 뽑습니다. 그러면 나오는 토큰마다 정확히 p를 따릅니다. q는 그 draft를 <b>실제로 만든</b> 분포입니다. n-gram과 argmax draft는 점질량이라, 수락 확률은 p(d)이고 거절 뒤에는 d를 뺀 p에서 뽑습니다.</span></div>
+    <div class="card term"><b>n-gram (prompt lookup)</b><span>문맥 끝의 n개 토큰(긴 것부터 3, 2, 1)이 앞에 나온 가장 최근 자리를 찾아, 그 뒤 k개를 그대로 제안합니다. 모델도 비용도 거의 없습니다. 출력이 앞 문맥을 되풀이할 때만 맞힙니다.</span></div>
+    <div class="card term"><b>self-draft (조기 종료)</b><span>target 30층 중 앞 8층 또는 15층만 돌리고 최종 norm과 head를 붙입니다. 추가 가중치가 없습니다. LayerSkip은 이 부분을 학습으로 쓸 만하게 만들지만, 여기서는 학습하지 않았습니다.</span></div>
+  </div>
+</section>
+
+<section id="model">
+  <div class="sec-h"><span class="sec-n">②</span><h2>비용 모델: 언제 빨라지나</h2></div>
+  <div class="card">
+    <p>한 스텝의 기대 토큰 수는 (1 − a<sup>k+1</sup>) / (1 − a)입니다(draft마다 수락 확률 a가 독립이라고 가정). 비용은 draft k번과 검증 한 번입니다. 일반 decode 대비 속도 = 기대 토큰 수 × 1토큰 비용 ÷ (k × draft 비용 + 검증 비용). 아래에서 a, k, draft 비용을 바꿔 보세요. 검증 비용은 E34에서 이 CPU로 잰 값(토큰 수별)과, 논문이 두는 가정(검증 = target 한 스텝)을 고를 수 있습니다.</p>
+    <div class="btns">
+      <label>수락률 a <input type="range" id="ma" min="0" max="0.99" step="0.01" value="0.84"></label><b id="mav"></b>
+      <label>draft 비용 / target <input type="range" id="mc" min="0" max="1" step="0.01" value="0"></label><b id="mcv"></b>
+    </div>
+    <div class="btns"><span class="cap">검증 비용</span><div class="seg" id="mv"><button aria-pressed="true" data-v="cpu">이 CPU 측정</button><button aria-pressed="false" data-v="paper">논문 가정</button></div>
+      <span class="cap">프리셋</span><div class="seg" id="mp"><button data-a="0.84" data-c="0">n-gram처럼</button><button data-a="0.15" data-c="0.56">self-draft 15층처럼</button><button data-a="0.8" data-c="0.1">학습된 draft라면</button></div></div>
+    <div class="scroll"><svg id="cm" viewBox="0 0 760 230" width="100%" role="img" aria-label="k에 따른 예측 속도 향상"></svg></div>
+    <p class="cap">「학습된 draft라면」은 이 단계에서 재지 않은 가정값입니다. 다른 두 프리셋의 a와 비용은 E34에서 잰 값의 대표값입니다(n-gram의 draft 비용은 예측에서 0으로 둠).</p>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="sec-h"><span class="sec-n">③</span><h2>vLLM 코드에서 본 이 단계</h2></div>
+  <div class="card flow">
+    <div class="stepnote" aria-live="polite">
+      <div class="k" id="fk"></div><h3 id="ft"></h3><p id="fd"></p><div class="where" id="fw"></div>
+      <div class="btns"><button id="fprev">이전</button><button id="fnext" class="primary">다음</button><button id="ffirst">처음</button></div>
+    </div>
+    <pre id="fcode" aria-label="코드 발췌"></pre>
+  </div>
+  <p class="cap">인용은 vLLM v0.27.1 태그의 <code>vllm/v1/sample/rejection_sampler.py</code>와 <code>vllm/v1/spec_decode/ngram_proposer.py</code>입니다. 이 코드는 읽기만 했고, vLLM으로 speculative decoding을 돌려 보지는 않았습니다.</p>
+</section>
+
+<section id="numbers">
+  <div class="sec-h"><span class="sec-n">④</span><h2>수치: 이 PC에서 잰 값</h2></div>
+  <div class="card">
+    <h3>E34-1. forward 한 번의 비용 (SmolLM2-135M, 4 스레드, 문맥 96)</h3>
+    <div class="scroll"><svg id="cc" viewBox="0 0 760 200" width="100%" role="img" aria-label="새 토큰 수별 forward 비용"></svg></div>
+    <p><b>새 토큰 1개에 20.3 ms, 9개에 22.0 ms였습니다.</b> 이 크기의 모델은 CPU에서 가중치를 읽는 비용과 고정 비용이 지배해, 토큰 9개를 검증하는 데 1개를 decode하는 것과 거의 같은 시간이 듭니다. 두 번의 실행 모두 2개, 4개가 1개보다 빨랐습니다(16.1, 17.6 ms, 30회 중앙값). 원인은 확인하지 않았습니다. self-draft 한 토큰은 8층 7.7 ms, 15층 11.4 ms로 target의 38%, 56%였습니다. 층 수 비율(27%, 50%)보다 비싼 것도 고정 비용 때문입니다.</p>
+  </div>
+  <div class="card">
+    <h3>E34-2. 128토큰 생성 속도: proposer와 k</h3>
+    <div class="btns"><span class="cap">프롬프트</span><div class="seg" id="pp"></div></div>
+    <div class="scroll"><svg id="cs" viewBox="0 0 760 250" width="100%" role="img" aria-label="k별 tokens/s"></svg></div>
+    <div class="scroll"><table>
+      <thead><tr><th>설정</th><th style="text-align:right">k</th><th style="text-align:right">tok/s</th><th style="text-align:right">측정 배율</th><th style="text-align:right">예측 배율</th><th style="text-align:right">수락 / 검증</th><th style="text-align:right">스텝</th></tr></thead>
+      <tbody id="ts"></tbody>
+    </table></div>
+    <p><b>n-gram은 모든 프롬프트에서 빨랐고(1.33~5.25배, k=8에서 1.46~5.25배), self-draft는 모든 경우에 느렸습니다(0.17~0.89배).</b> 측정 배율은 같은 프롬프트의 일반 cached greedy 대비이고, 반복 3회의 중앙값입니다. 반복마다 설정을 같은 순서로 돌았고(일반 greedy가 먼저, speculative sampling이 마지막), 다른 작업의 부하는 통제하지 않았습니다. 늘어나는 부하나 주기적인 작업이 특정 설정에 계속 걸렸을 수 있습니다. 예측 배율은 실행에서 센 스텝당 토큰 수와, 스텝마다 실제로 검증한 토큰 수에 맞춘 E34-1의 비용으로 계산했습니다. 예측은 측정보다 n-gram 16건에서 1~11%, self-draft 32건에서 4~10% 높았습니다. 예측에 없는 Python 루프와 조회 비용만큼 측정이 느린 것으로 보입니다(확인하지 않음). 작은 모델의 greedy 출력은 같은 문장을 되풀이하기 쉬워, n-gram 배율은 실제 서비스 텍스트보다 유리한 조건의 값입니다.</p>
+    <p>sampling(temperature 1)에서는 self-draft 15층, k=4가 일반 cached sampling의 0.31~0.33배였습니다. sampling에서는 n-gram을 재지 않았습니다.</p>
+  </div>
+  <div class="card">
+    <h3>E32. greedy 출력은 일반 greedy와 같은가</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>모델</th><th>proposer</th><th style="text-align:right">실행</th><th style="text-align:right">같음</th><th style="text-align:right">검증한 draft 중 수락 (k 전체)</th></tr></thead>
+      <tbody id="t32"></tbody>
+    </table></div>
+    <p><b>64회 실행 모두 토큰 하나까지 같았습니다.</b> 프롬프트 4개(stage 3의 세 개와 반복이 많은 코드), 128토큰, k = 1, 2, 4, 8, fp32입니다. target이 여러 토큰을 한 번에 보면 logits 마지막 비트가 일반 decode와 다를 수 있지만, 이 실행에서는 바뀐 토큰이 없었습니다.</p>
+  </div>
+  <div class="card">
+    <h3>E33. sampling은 target 분포를 지키나 (실제 모델 점검)</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>proposer</th><th style="text-align:right">수락 / 검증</th><th style="text-align:right">첫 토큰 TV</th><th style="text-align:right">잡음 중앙값 / p95</th><th style="text-align:right">둘째 토큰 TV (n)</th><th style="text-align:right">잡음 중앙값 / p95</th></tr></thead>
+      <tbody id="t33"></tbody>
+    </table></div>
+    <p><b>네 값 모두 잡음의 p95보다 작았습니다.</b> 실행 4,000회의 첫 토큰과, 가장 흔한 첫 토큰 뒤의 둘째 토큰 분포를 target의 p와 TV(총변동거리)로 비교했습니다. 잡음 범위는 p에서 같은 수를 직접 200번 뽑아 얻었습니다. 이것은 점검이고, 정확히 같다는 증명은 단위 테스트가 합니다. 테스트는 작은 분포에서 수락과 거절 분기를 모두 열거해, 처음 세 토큰의 결합 분포가 p<sub>1</sub>p<sub>2</sub>p<sub>3</sub>와 1e-12 안에서 같은지 봅니다.</p>
+  </div>
+</section>
+
+<section id="debug">
+  <div class="sec-h"><span class="sec-n">⑤</span><h2>문제 해결 과정</h2></div>
+  <div class="log">
+    <div class="row hot"><div class="t">설계</div><div><b>draft 모델을 따로 둘 수 없었다.</b> 같은 토크나이저를 쓰는 작은 모델과 큰 모델 쌍이 이 PC에 없었습니다(distilgpt2는 가중치가 없고, SmolLM2는 135M뿐). 그래서 다운로드 없이 되는 n-gram과 self-draft를 골랐고, 별도 draft 모델은 범위에서 뺐습니다.</div></div>
+    <div class="row hot"><div class="t">이슈 작성</div><div><b>이슈 본문이 게시 전 검토에서 두 번 떨어졌다.</b> 첫 번째는 q를 「draft를 실제로 만든 분포」로 정의하지 않으면 n-gram에서 분포가 틀어질 수 있다는 지적, 두 번째는 실제 모델 점검을 증명처럼 쓰지 말고 단위 테스트에 「수락 뒤 거절」 경우를 넣으라는 지적이었습니다. 둘 다 구현과 테스트에 반영했습니다.</div></div>
+    <div class="row hot"><div class="t">테스트</div><div><b>q(d)=0인 토큰을 열거하다 0으로 나눴다.</b> draft가 뽑을 수 없는 토큰까지 테스트가 열거한 것이 원인이라, 테스트에서 건너뛰게 했습니다. vLLM도 같은 경우를 거절로 처리합니다(<code>draft_prob &gt; 0</code>).</div></div>
+    <div class="row hot"><div class="t">변이 확인</div><div><b>코드를 9가지로 고장 냈더니 2개가 살아남았다.</b> bonus를 P<sub>k−1</sub>에서 뽑는 것과, n-gram이 가장 오래된 자리를 고르는 것이었습니다. 결합 분포 테스트를 두 토큰에서 세 토큰으로 늘려 bonus를 포함하고, 일치하는 자리가 두 곳인 n-gram 예시를 넣자 9개 모두 잡혔습니다.</div></div>
+    <div class="row hot"><div class="t">코드 검토</div><div><b>마일스톤 검토가 다섯 가지를 찾아 실험 셋을 다시 돌렸다.</b> 남은 토큰보다 많은 draft를 요청해 모델의 위치 한계를 넘을 수 있었고, 같은 프롬프트로 draft를 재사용하면 빈 입력이 들어갔습니다. 논문 식의 a를 제안한 draft 전체로 나눠, 첫 거절 뒤 검증되지 않은 draft까지 세었습니다(실제로 비교한 draft로 고침). 검증 비용은 평균 토큰 수를 반올림한 값 대신 스텝마다 실제 토큰 수의 비용으로 평균했습니다. 고친 뒤 n-gram 예측 오차가 최대 32%에서 11%로 줄었습니다. 앞의 두 문제는 회귀 테스트로 남겼습니다.</div></div>
+    <div class="row ok"><div class="t">확인</div><div><b>CI가 실제로 이 테스트를 돌리는지 봤다.</b> CI에 CPU torch 2.9.1을 설치하는 단계를 넣고, 로그에서 stage 19 테스트 이름과 「Ran 21 tests ... OK」를 확인했습니다.</div></div>
+    <div class="row"><div class="t">조건</div><div><b>공유 데스크톱, 4 스레드, 작은 모델이다.</b> E34 동안 다른 프로젝트의 부하가 있었고(시작 시 load 2.6, 끝 5.9, 32 스레드 CPU), 반복 3회의 최대-최소 차이는 60개 설정 중 58개가 중앙값의 10% 안이었습니다(최대 10.4%). GPU, 큰 모델, 학습된 draft의 배율은 이 페이지의 근거가 되지 않습니다.</div></div>
+  </div>
+</section>
+
+<section id="qa">
+  <div class="sec-h"><span class="sec-n">⑥</span><h2>면접 Q&amp;A</h2></div>
+  <div class="btns"><button id="qaopen">모두 펼치기</button><button id="qaclose">모두 접기</button></div>
+  <div style="display:grid;gap:10px" id="qalist"></div>
+</section>
+
+<section id="try">
+  <div class="sec-h"><span class="sec-n">⑦</span><h2>직접 해보기</h2></div>
+  <div class="card">
+    <pre>MEM=6G run stage19/e32_greedy_equivalence.py   > results/e32_greedy_equivalence.json
+MEM=4G run stage19/e33_sampling_distribution.py > results/e33_sampling_distribution.json
+MEM=6G run stage19/e34_speedup.py               > results/e34_speedup.json
+python -m unittest tests.test_specdec -v</pre>
+    <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li>E34의 스레드를 4에서 16으로 바꿔 보세요. 검증 비용 곡선(E34-1)이 기울어지면 n-gram 배율은 어떻게 바뀌나요?</li>
+      <li>n-gram을 sampling(temperature 1)에서 재 보세요. 점질량 q에서는 수락 확률이 p(d)라 greedy보다 얼마나 떨어지나요?</li>
+      <li><code>accept_sampled</code>에서 residual의 정규화를 빼고 <code>tests/test_specdec.py</code>를 돌려 보세요. 어느 테스트가 얼마나 어긋나나요?</li>
+      <li>self-draft의 손익분기 수락률을 ② 비용 모델로 구해 보세요. k=4, draft 비용 0.57에서 a가 얼마여야 1배를 넘나요?</li>
+    </ol>
+  </div>
+  <p class="cap">다음: GPU 단계(5~12)와 함께, 학습된 draft(EAGLE, Medusa)와 vLLM의 speculative decoding을 GPU에서 재기.</p>
+</section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function txt(p,x,y,s,a){const t=el('text',Object.assign({x,y},a||{}),p);t.textContent=s;return t}
+const tip=document.getElementById('tip');
+function hover(node,label){node.addEventListener('pointermove',e=>{tip.hidden=false;tip.textContent=label;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'});node.addEventListener('pointerleave',()=>tip.hidden=true)}
+const R={"e32":[["gpt2",0,1,"ngram",true,71,63,57,63],["gpt2",0,2,"ngram",true,53,87,75,83],["gpt2",0,4,"ngram",true,37,112,91,98],["gpt2",0,8,"ngram",true,28,132,100,108],["gpt2",1,1,"ngram",true,80,56,48,56],["gpt2",1,2,"ngram",true,67,85,61,75],["gpt2",1,4,"ngram",true,56,125,72,88],["gpt2",1,8,"ngram",true,46,168,82,98],["gpt2",2,1,"ngram",true,64,64,64,64],["gpt2",2,2,"ngram",true,64,64,64,64],["gpt2",2,4,"ngram",true,64,64,64,64],["gpt2",2,8,"ngram",true,64,64,64,64],["gpt2",3,1,"ngram",true,80,63,48,63],["gpt2",3,2,"ngram",true,56,79,72,79],["gpt2",3,4,"ngram",true,48,128,80,96],["gpt2",3,8,"ngram",true,40,188,88,104],["smollm2_135m",0,1,"ngram",true,68,62,60,62],["smollm2_135m",0,1,"self_draft_8",true,119,118,9,118],["smollm2_135m",0,1,"self_draft_15",true,99,98,29,98],["smollm2_135m",0,2,"ngram",true,48,84,80,83],["smollm2_135m",0,2,"self_draft_8",true,115,227,13,123],["smollm2_135m",0,2,"self_draft_15",true,89,175,39,117],["smollm2_135m",0,4,"ngram",true,32,103,96,99],["smollm2_135m",0,4,"self_draft_8",true,115,453,13,127],["smollm2_135m",0,4,"self_draft_15",true,89,349,39,127],["smollm2_135m",0,8,"ngram",true,22,114,106,109],["smollm2_135m",0,8,"self_draft_8",true,115,895,13,127],["smollm2_135m",0,8,"self_draft_15",true,89,688,39,127],["smollm2_135m",1,1,"ngram",true,78,58,50,58],["smollm2_135m",1,1,"self_draft_8",true,120,119,8,119],["smollm2_135m",1,1,"self_draft_15",true,106,106,22,106],["smollm2_135m",1,2,"ngram",true,62,84,66,77],["smollm2_135m",1,2,"self_draft_8",true,113,223,15,120],["smollm2_135m",1,2,"self_draft_15",true,104,207,24,120],["smollm2_135m",1,4,"ngram",true,50,119,78,92],["smollm2_135m",1,4,"self_draft_8",true,113,442,15,127],["smollm2_135m",1,4,"self_draft_15",true,99,390,29,127],["smollm2_135m",1,8,"ngram",true,41,162,87,99],["smollm2_135m",1,8,"self_draft_8",true,113,868,15,127],["smollm2_135m",1,8,"self_draft_15",true,99,768,29,127],["smollm2_135m",2,1,"ngram",true,100,55,28,55],["smollm2_135m",2,1,"self_draft_8",true,119,118,9,118],["smollm2_135m",2,1,"self_draft_15",true,117,116,11,116],["smollm2_135m",2,2,"ngram",true,94,98,34,72],["smollm2_135m",2,2,"self_draft_8",true,119,235,9,127],["smollm2_135m",2,2,"self_draft_15",true,117,231,11,127],["smollm2_135m",2,4,"ngram",true,88,164,40,78],["smollm2_135m",2,4,"self_draft_8",true,119,467,9,127],["smollm2_135m",2,4,"self_draft_15",true,117,458,11,127],["smollm2_135m",2,8,"ngram",true,85,264,43,83],["smollm2_135m",2,8,"self_draft_8",true,119,921,9,127],["smollm2_135m",2,8,"self_draft_15",true,117,900,11,127],["smollm2_135m",3,1,"ngram",true,68,64,60,64],["smollm2_135m",3,1,"self_draft_8",true,128,127,0,127],["smollm2_135m",3,1,"self_draft_15",true,128,127,0,127],["smollm2_135m",3,2,"ngram",true,47,86,81,84],["smollm2_135m",3,2,"self_draft_8",true,128,253,0,127],["smollm2_135m",3,2,"self_draft_15",true,128,253,0,127],["smollm2_135m",3,4,"ngram",true,31,112,97,102],["smollm2_135m",3,4,"self_draft_8",true,128,502,0,127],["smollm2_135m",3,4,"self_draft_15",true,128,502,0,127],["smollm2_135m",3,8,"ngram",true,21,140,107,113],["smollm2_135m",3,8,"self_draft_8",true,128,988,0,127],["smollm2_135m",3,8,"self_draft_15",true,128,988,0,127]],"e33":{"self_draft_15":{"acc":[373,8000],"t1":[0.0419,0.0424,0.0511],"t2":[0.0401,0.0484,0.0694,1110]},"ngram":{"acc":[1363,5227],"t1":[0.0398,0.0424,0.0511],"t2":[0.0503,0.048,0.0681,1130]}},"cost":{"t":[20.33,16.12,20.39,17.6,19.51,19.5,21.24,20.54,21.98],"d8":7.66,"d15":11.44},"e34":[[0,"plain_greedy",null,49.6,1.0,null,null,null,null],[0,"ngram",1,109.8,2.213,2.32,60,62,68],[0,"self_draft_8",1,41.9,0.845,0.92,9,118,119],[0,"self_draft_15",1,44.3,0.893,0.956,29,98,99],[0,"ngram",2,125.4,2.528,2.683,80,83,48],[0,"self_draft_8",2,29.7,0.599,0.638,13,123,115],[0,"self_draft_15",2,31.9,0.643,0.682,39,117,89],[0,"ngram",4,197.0,3.97,4.188,96,99,32],[0,"self_draft_8",4,20.5,0.413,0.455,13,127,115],[0,"self_draft_15",4,21.4,0.431,0.454,39,127,89],[0,"ngram",8,260.3,5.245,5.698,106,109,22],[0,"self_draft_8",8,12.7,0.256,0.278,13,127,115],[0,"self_draft_15",8,12.1,0.244,0.265,39,127,89],[0,"plain_sample",null,48.4,1.0,null,null,null,null],[0,"spec_sample_self_draft_15",4,16.0,0.331,null,null,null,null],[1,"plain_greedy",null,47.7,1.0,null,null,null,null],[1,"ngram",1,88.6,1.857,1.939,50,58,78],[1,"self_draft_8",1,40.0,0.838,0.913,8,119,120],[1,"self_draft_15",1,39.8,0.834,0.89,22,106,106],[1,"ngram",2,96.8,2.03,2.074,66,77,62],[1,"self_draft_8",2,29.2,0.612,0.649,15,120,113],[1,"self_draft_15",2,26.6,0.558,0.58,24,120,104],[1,"ngram",4,122.1,2.561,2.632,78,92,50],[1,"self_draft_8",4,21.0,0.44,0.466,15,127,113],[1,"self_draft_15",4,18.5,0.389,0.407,29,127,99],[1,"ngram",8,141.9,2.977,3.028,87,99,41],[1,"self_draft_8",8,13.0,0.272,0.285,15,127,113],[1,"self_draft_15",8,10.9,0.228,0.238,29,127,99],[1,"plain_sample",null,47.5,1.0,null,null,null,null],[1,"spec_sample_self_draft_15",4,15.9,0.335,null,null,null,null],[2,"plain_greedy",null,48.4,1.0,null,null,null,null],[2,"ngram",1,66.6,1.376,1.444,28,55,100],[2,"self_draft_8",1,40.9,0.844,0.92,9,118,119],[2,"self_draft_15",1,36.3,0.751,0.809,11,116,117],[2,"ngram",2,64.2,1.325,1.366,34,72,94],[2,"self_draft_8",2,28.4,0.587,0.616,9,127,119],[2,"self_draft_15",2,23.8,0.492,0.518,11,127,117],[2,"ngram",4,71.7,1.48,1.492,40,78,88],[2,"self_draft_8",4,20.2,0.416,0.441,9,127,119],[2,"self_draft_15",4,15.9,0.329,0.346,11,127,117],[2,"ngram",8,70.6,1.458,1.487,43,83,85],[2,"self_draft_8",8,12.0,0.248,0.269,9,127,119],[2,"self_draft_15",8,9.1,0.187,0.202,11,127,117],[2,"plain_sample",null,46.9,1.0,null,null,null,null],[2,"spec_sample_self_draft_15",4,14.6,0.313,null,null,null,null],[3,"plain_greedy",null,48.3,1.0,null,null,null,null],[3,"ngram",1,104.2,2.157,2.338,60,64,68],[3,"self_draft_8",1,37.4,0.775,0.856,0,127,128],[3,"self_draft_15",1,32.6,0.674,0.739,0,127,128],[3,"ngram",2,124.0,2.565,2.716,81,84,47],[3,"self_draft_8",2,25.5,0.529,0.573,0,127,128],[3,"self_draft_15",2,21.3,0.44,0.473,0,127,128],[3,"ngram",4,190.7,3.946,4.284,97,102,31],[3,"self_draft_8",4,18.1,0.374,0.41,0,127,128],[3,"self_draft_15",4,14.2,0.293,0.316,0,127,128],[3,"ngram",8,249.7,5.165,5.748,107,113,21],[3,"self_draft_8",8,11.1,0.229,0.251,0,127,128],[3,"self_draft_15",8,8.4,0.174,0.185,0,127,128],[3,"plain_sample",null,46.0,1.0,null,null,null,null],[3,"spec_sample_self_draft_15",4,15.0,0.326,null,null,null,null]]};
+const f1=v=>v.toFixed(1),f2=v=>v.toFixed(2);
+const PROMPTS=['The capital of France is','unicorns …','def fibonacci(n):','반복 코드 (for 루프)'];
+const CFG={ngram:['n-gram','--s1'],self_draft_8:['self-draft 8층','--s2'],self_draft_15:['self-draft 15층','--s3']};
+
+// ② cost model
+let vmode='cpu';
+function verifyCost(k){return vmode==='paper'?1:R.cost.t[Math.min(8,k)]/R.cost.t[0]}
+function speed(a,c,k){const E=a>=1?k+1:(1-Math.pow(a,k+1))/(1-a);return E/(k*c+verifyCost(k))}
+function drawModel(){const a=+document.getElementById('ma').value,c=+document.getElementById('mc').value;
+  document.getElementById('mav').textContent=a.toFixed(2);document.getElementById('mcv').textContent=c.toFixed(2);
+  const s=document.getElementById('cm');s.innerHTML='';const X0=60,X1=600,Y0=14,Y1=190,K=[1,2,3,4,5,6,7,8];
+  const v=K.map(k=>speed(a,c,k)),mx=Math.max(2,Math.ceil(Math.max(...v)));const sx=k=>X0+(k-1)/7*(X1-X0),sy=y=>Y1-y/mx*(Y1-Y0);
+  for(let t=0;t<=mx;t+=mx>6?2:1){el('line',{x1:X0,x2:X1,y1:sy(t),y2:sy(t),stroke:css('--line'),'stroke-width':0.6},s);txt(s,X0-8,sy(t)+4,t+'×',{'text-anchor':'end'})}
+  el('line',{x1:X0,x2:X1,y1:sy(1),y2:sy(1),stroke:css('--hot'),'stroke-width':1,'stroke-dasharray':'4 3'},s);txt(s,X1+6,sy(1)+4,'일반 decode',{class:'lab',style:`fill:${css('--hot')}`});
+  K.forEach(k=>txt(s,sx(k),Y1+16,'k='+k,{'text-anchor':'middle'}));
+  el('path',{d:v.map((y,i)=>`${i?'L':'M'}${sx(K[i])},${sy(y)}`).join(' '),fill:'none',stroke:css('--accent'),'stroke-width':2.2},s);
+  v.forEach((y,i)=>{const p=el('circle',{cx:sx(K[i]),cy:sy(y),r:4,fill:css('--accent')},s);hover(p,`k=${K[i]}: 예측 ${f2(y)}배`)});
+  txt(s,X0,224,'예측 속도 향상 (일반 cached decode = 1×)',{});}
+['ma','mc'].forEach(id=>document.getElementById(id).addEventListener('input',drawModel));
+document.querySelectorAll('#mv button').forEach(b=>b.onclick=()=>{vmode=b.dataset.v;document.querySelectorAll('#mv button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawModel()});
+document.querySelectorAll('#mp button').forEach(b=>b.onclick=()=>{document.getElementById('ma').value=b.dataset.a;document.getElementById('mc').value=b.dataset.c;drawModel()});
+
+// ③ vLLM code
+const S=[
+ {k:'1/5 · n-gram 제안',t:'가장 긴 일치, 같은 길이면 가장 앞 자리',d:'토큰을 뒤집어 KMP의 접두사 함수로, 문맥 끝과 일치하는 가장 긴 n-gram(min..max)을 찾고 그 뒤의 토큰을 최대 k개 돌려줍니다. 같은 길이의 일치가 여럿이면 원래 순서에서 가장 앞 자리를 고릅니다. 이 단계의 NgramProposer는 반대로 가장 최근 자리를 고릅니다. 그래서 [5,2,9,5,2,8,5,2], k=3에서 vLLM은 [9,5,2], 이 단계는 [8,5,2]를 제안합니다.',w:'vllm/v1/spec_decode/ngram_proposer.py:207-293',c:'def _find_longest_matched_ngram_and_propose_tokens(\n    origin_tokens, min_ngram, max_ngram, max_model_len, k):\n    """\n    Find the longest n-gram which matches the suffix of the given tokens\n    whose length is within [min_ngram, max_ngram] (inclusive).\n    """\n    ...\n            # Update position when longest_ngram matched prev_lps,\n            # as we want to get the target n-gram of the earliest position\n            # in the original tokens (i.e.\n            # latest position in the reversed tokens)\n            if prev_lps >= longest_ngram:\n                longest_ngram = prev_lps\n                position = i\n    ...\n    start_position = total_token - 1 - position + longest_ngram\n    k = min(k, total_token - start_position)\n    return origin_tokens[start_position : start_position + k]'},
+ {k:'2/5 · 용어',t:'accepted, recovered, bonus',d:'vLLM은 출력 토큰을 셋으로 나눕니다. 수락된 draft, 거절 자리에서 조정된 분포로 뽑은 recovered, 모두 수락했을 때 target에서 뽑은 bonus입니다. 이 단계의 accept_sampled가 돌려주는 (m, dist)의 dist가 recovered 또는 bonus의 분포입니다.',w:'vllm/v1/sample/rejection_sampler.py:38-59',c:'class RejectionSampler(nn.Module):\n    """\n    The implementation strictly follows the algorithm described in\n        https://arxiv.org/abs/2211.17192.\n    ...\n    output tokens = accepted tokens + recovered tokens + bonus tokens\n    """'},
+ {k:'3/5 · greedy',t:'argmax와 다르면 거절',d:'모든 요청이 greedy이면 난수를 만들지 않고 greedy 커널만 돕니다. draft가 target의 argmax와 다르면 그 자리에서 argmax를 내고 멈춥니다. 이 단계의 accept_greedy와 같은 규칙입니다.',w:'vllm/v1/sample/rejection_sampler.py:435-470, 755-757',c:'            else:\n                token_id = target_argmax_id\n                rejected = draft_token_id != target_argmax_id'},
+ {k:'4/5 · 수락 판정',t:'p/q ≥ u, q가 없으면 1',d:'draft 확률이 없으면(NO_DRAFT_PROBS) q(d)=1, 곧 점질량으로 봅니다. 그래서 n-gram의 수락 확률은 p(d)입니다. q(d)=0이면 NaN을 피하려고 거절합니다.',w:'vllm/v1/sample/rejection_sampler.py:816-829',c:'                if NO_DRAFT_PROBS:\n                    draft_prob = 1\n                else:\n                    draft_prob = tl.load(...)\n                target_prob = tl.load(...)\n                accepted = draft_prob > 0 and target_prob / draft_prob >= uniform_prob'},
+ {k:'5/5 · recovered',t:'정규화 없이 max(0, p − q)에서 뽑기',d:'q가 없으면 draft 토큰을 가린 p, 있으면 max(p − q, 0)을 씁니다. 지수분포 난수 E로 나눈 값의 argmax를 고르면 정규화하지 않아도 그 분포를 따릅니다. 3단계에서 짠 sample_exponential과 같은 방법입니다.',w:'vllm/v1/sample/rejection_sampler.py:687-694, 913-944',c:'    q.exponential_()\n    inv_q = q.reciprocal()\n    ...\n        if NO_DRAFT_PROBS:\n            prob = tl.load(target_probs_ptr + ...,\n                mask=(vocab_mask & (vocab_offset != draft_token_id)), other=0.0)\n        else:\n            prob = tl.maximum(target_prob - draft_prob, 0.0)\n            # NOTE(woosuk): We don\'t need `prob = prob / tl.sum(prob)` here because\n            # `tl.argmax` will select the maximum value.\n        ...\n        score = prob * inv_q'}
+];
+let fi=0;const fk=document.getElementById('fk'),ft=document.getElementById('ft'),fd=document.getElementById('fd'),fw=document.getElementById('fw');
+function drawFlow(){const s=S[fi];fk.textContent=s.k;ft.textContent=s.t;fd.textContent=s.d;fw.textContent=s.w;document.getElementById('fcode').textContent=s.c}
+document.getElementById('fnext').onclick=()=>{fi=Math.min(S.length-1,fi+1);drawFlow()};
+document.getElementById('fprev').onclick=()=>{fi=Math.max(0,fi-1);drawFlow()};
+document.getElementById('ffirst').onclick=()=>{fi=0;drawFlow()};
+
+// ④ numbers
+function drawCost(){const s=document.getElementById('cc');s.innerHTML='';const X0=90,X1=640,mx=25,sc=v=>v/mx*(X1-X0);
+  [0,5,10,15,20,25].forEach(v=>{el('line',{x1:X0+sc(v),x2:X0+sc(v),y1:4,y2:172,stroke:css('--line'),'stroke-width':0.6},s);txt(s,X0+sc(v),188,v+' ms',{'text-anchor':'middle'})});
+  const rows=R.cost.t.map((v,i)=>['target '+(i+1)+'토큰',v,'--s1']).concat([['draft 8층',R.cost.d8,'--s2'],['draft 15층',R.cost.d15,'--s3']]);
+  rows.forEach(([lab,v,col],i)=>{const y=4+i*15;const b=el('rect',{x:X0,y,width:sc(v),height:12,rx:2,fill:css(col)},s);hover(b,`${lab}: ${f2(v)} ms`);txt(s,X0-8,y+10,lab,{'text-anchor':'end'});txt(s,X0+sc(v)+5,y+10,f1(v),{})});}
+let pi=0;
+document.getElementById('pp').innerHTML=PROMPTS.map((p,i)=>`<button aria-pressed="${i===0}" data-i="${i}">${i+1}. ${p}</button>`).join('');
+document.querySelectorAll('#pp button').forEach(b=>b.onclick=()=>{pi=+b.dataset.i;document.querySelectorAll('#pp button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawSpeed()});
+function drawSpeed(){const rows=R.e34.filter(r=>r[0]===pi);const base=rows.find(r=>r[1]==='plain_greedy');
+  const s=document.getElementById('cs');s.innerHTML='';const X0=60,X1=600,Y0=14,Y1=200,K=[1,2,4,8],mx=Math.ceil(Math.max(...rows.map(r=>r[3]))/50)*50;
+  const sx=i=>X0+i/3*(X1-X0),sy=v=>Y1-v/mx*(Y1-Y0);
+  for(let t=0;t<=mx;t+=50){el('line',{x1:X0,x2:X1,y1:sy(t),y2:sy(t),stroke:css('--line'),'stroke-width':0.6},s);txt(s,X0-8,sy(t)+4,t,{'text-anchor':'end'})}
+  K.forEach((k,i)=>txt(s,sx(i),Y1+16,'k='+k,{'text-anchor':'middle'}));
+  el('line',{x1:X0,x2:X1,y1:sy(base[3]),y2:sy(base[3]),stroke:css('--hot'),'stroke-width':1.4,'stroke-dasharray':'5 3'},s);txt(s,X1+6,sy(base[3])+4,'일반 greedy '+f1(base[3]),{class:'lab',style:`fill:${css('--hot')}`});
+  Object.entries(CFG).forEach(([key,[lab,col]])=>{const v=K.map(k=>rows.find(r=>r[1]===key&&r[2]===k));
+    el('path',{d:v.map((r,i)=>`${i?'L':'M'}${sx(i)},${sy(r[3])}`).join(' '),fill:'none',stroke:css(col),'stroke-width':2.2},s);
+    v.forEach((r,i)=>{const p=el('circle',{cx:sx(i),cy:sy(r[3]),r:4,fill:css(col)},s);hover(p,`${lab} k=${r[2]}: ${f1(r[3])} tok/s (${f2(r[4])}배)`)});
+    txt(s,X1+6,sy(v[3][3])+4,lab,{class:'lab',style:`fill:${css(col)}`})});
+  txt(s,X0,240,'tokens/s (128토큰, 반복 3회의 중앙값)',{});
+  const name=r=>({plain_greedy:'일반 greedy',plain_sample:'일반 sampling',spec_sample_self_draft_15:'sampling, self-draft 15층'})[r[1]]||CFG[r[1]][0];
+  document.getElementById('ts').innerHTML=rows.map(r=>`<tr><td>${name(r)}</td><td class="num">${r[2]??'—'}</td><td class="num">${f1(r[3])}</td><td class="num">${f2(r[4])}×</td><td class="num">${r[5]==null?'—':f2(r[5])+'×'}</td><td class="num">${r[6]==null?'—':r[6]+' / '+r[7]}</td><td class="num">${r[8]??'—'}</td></tr>`).join('');}
+function t32(){const g={};R.e32.forEach(([m,p,k,pr,eq,st,prop,acc,tested])=>{const key=m+'|'+pr;const a=g[key]||(g[key]={n:0,eq:0,tested:0,acc:0});a.n++;a.eq+=eq?1:0;a.tested+=tested;a.acc+=acc});
+  document.getElementById('t32').innerHTML=Object.entries(g).map(([key,a])=>{const [m,pr]=key.split('|');return `<tr><td>${m==='gpt2'?'GPT-2':'SmolLM2-135M'}</td><td>${CFG[pr][0]}</td><td class="num">${a.n}</td><td class="num zero">${a.eq}</td><td class="num">${(a.acc/a.tested*100).toFixed(1)}%</td></tr>`}).join('');}
+function t33(){document.getElementById('t33').innerHTML=Object.entries(R.e33).map(([p,v])=>`<tr><td>${p==='ngram'?'n-gram (q 점질량)':'self-draft 15층 (q 분포)'}</td><td class="num">${v.acc[0]} / ${v.acc[1]}</td><td class="num">${v.t1[0].toFixed(3)}</td><td class="num">${v.t1[1].toFixed(3)} / ${v.t1[2].toFixed(3)}</td><td class="num">${v.t2[0].toFixed(3)} (${v.t2[3]})</td><td class="num">${v.t2[1].toFixed(3)} / ${v.t2[2].toFixed(3)}</td></tr>`).join('');}
+
+const QA=[
+ ['speculative decoding은 왜 출력이 바뀌지 않나?','greedy에서는 target의 argmax와 같은 draft만 받고, 다르면 그 자리에서 argmax를 내므로 일반 greedy와 같은 토큰이 나옵니다(E32, 64회 모두 같음). sampling에서는 min(1, p/q)로 받고 거절 시 max(0, p − q)를 정규화한 분포에서 뽑으면, 나오는 토큰이 정확히 p를 따릅니다. 이 단계의 테스트는 작은 분포에서 모든 분기를 열거해 세 토큰의 결합 분포가 1e-12 안에서 같음을 확인했습니다.','E32 · tests/test_specdec.py · Leviathan et al. 2.3절'],
+ ['n-gram처럼 확률이 없는 draft는 sampling에서 어떻게 검증하나?','q를 점질량으로 둡니다. 수락 확률은 p(d)이고, 거절하면 p에서 d만 0으로 만든 분포에서 뽑습니다. vLLM도 draft 확률이 없으면 q(d)=1로 보고 recovered 분포에서 draft 토큰을 가립니다. q를 「draft를 실제로 만든 분포」로 정의하지 않으면 분포가 틀어집니다.','rejection_sampler.py:816-829, 913-930 · E33'],
+ ['speculative decoding은 언제 빨라지나?','검증 비용이 토큰 수에 거의 무관하고(decode가 메모리나 고정 비용에 묶임), draft가 싸면서 자주 맞을 때입니다. 이 CPU에서는 토큰 9개 검증이 1개 decode와 거의 같아(22.0 vs 20.3 ms), 비용이 거의 0인 n-gram이 최대 5.3배였습니다. 반대로 target의 38~56% 비용에 검증한 draft 중 수락 0~33%인 self-draft는 모든 경우에 느렸습니다.','E34'],
+ ['k를 키우면 항상 좋은가?','아닙니다. 기대 토큰 수는 (1 − a^(k+1)) / (1 − a)로 a < 1이면 1/(1 − a)에서 포화하는데, draft 비용은 k에 비례해 늘어납니다. self-draft는 k가 클수록 더 느려졌고(15층 k=8에서 0.17~0.24배), n-gram도 제안할 연속 토큰이 없으면 k=8이 k=4보다 나아지지 않았습니다(fibonacci 프롬프트 k=4 1.48배, k=8 1.46배).','E34 · ② 비용 모델'],
+ ['배치가 크면 어떻게 달라지나?','이 단계는 배치 1만 쟀습니다. 큰 배치에서는 decode가 연산에 더 묶여 검증 토큰이 늘수록 비용도 늘고, 거절된 토큰의 계산은 낭비가 됩니다. 그래서 큰 배치에서는 이득이 줄거나 손해가 날 수 있다고 알려져 있습니다. 이 PC에서 확인하지 않은 내용이고, GPU에서 다시 재야 합니다.','실측 아님']
+];
+document.getElementById('qalist').innerHTML=QA.map(q=>`<details><summary>${q[0]}</summary><div class="ans"><p>${q[1]}</p><p class="basis">근거: ${q[2]}</p></div></details>`).join('');
+document.getElementById('qaopen').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=true);
+document.getElementById('qaclose').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=false);
+function all(){drawModel();drawFlow();drawCost();drawSpeed();t32();t33()}
+all();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+new MutationObserver(all).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>

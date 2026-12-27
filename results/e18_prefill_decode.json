@@ -1,0 +1,231 @@
+{
+ "experiment": "E18 prefill vs decode",
+ "torch": "2.9.1+cpu",
+ "threads": 16,
+ "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+ "loadavg_at_start": [
+  "1.85",
+  "2.26",
+  "2.52"
+ ],
+ "lengths": [
+  16,
+  64,
+  256,
+  1000
+ ],
+ "reps": 7,
+ "note": "shared desktop (gpuaas kind cluster running), capped run, cpu.weight 20 + nice 10; compare ratios",
+ "gpt2_float32": {
+  "prefill_ms": {
+   "16": 23.024,
+   "64": 31.607,
+   "256": 69.474,
+   "1000": 337.918
+  },
+  "step_ms": {
+   "16": {
+    "decode": 18.965,
+    "nocache": 22.799,
+    "nocache_over_decode": 1.2
+   },
+   "64": {
+    "decode": 18.746,
+    "nocache": 29.499,
+    "nocache_over_decode": 1.57
+   },
+   "256": {
+    "decode": 18.982,
+    "nocache": 56.719,
+    "nocache_over_decode": 2.99
+   },
+   "1000": {
+    "decode": 20.265,
+    "nocache": 343.198,
+    "nocache_over_decode": 16.94
+   }
+  },
+  "generate_240": {
+   "cached_s": 4.812,
+   "nocache_s": 9.553,
+   "speedup": 1.99,
+   "cached_s_all": [
+    4.577,
+    4.812,
+    5.148
+   ],
+   "nocache_s_all": [
+    9.548,
+    9.941,
+    9.553
+   ],
+   "same_tokens": true,
+   "first_diff": null
+  },
+  "cache": {
+   "formula_bytes_per_token": 73728,
+   "formula_bytes_1024": 75497472,
+   "allocated_bytes_1024": 75497472,
+   "weights_bytes": 497759232
+  }
+ },
+ "gpt2_bfloat16": {
+  "prefill_ms": {
+   "16": 6.418,
+   "64": 10.656,
+   "256": 19.577,
+   "1000": 116.227
+  },
+  "step_ms": {
+   "16": {
+    "decode": 5.943,
+    "nocache": 7.133,
+    "nocache_over_decode": 1.2
+   },
+   "64": {
+    "decode": 6.135,
+    "nocache": 10.514,
+    "nocache_over_decode": 1.71
+   },
+   "256": {
+    "decode": 6.741,
+    "nocache": 20.358,
+    "nocache_over_decode": 3.02
+   },
+   "1000": {
+    "decode": 7.246,
+    "nocache": 126.141,
+    "nocache_over_decode": 17.41
+   }
+  },
+  "generate_240": {
+   "cached_s": 1.693,
+   "nocache_s": 3.985,
+   "speedup": 2.35,
+   "cached_s_all": [
+    1.693,
+    1.794,
+    1.614
+   ],
+   "nocache_s_all": [
+    3.927,
+    3.985,
+    4.165
+   ],
+   "same_tokens": true,
+   "first_diff": null
+  },
+  "cache": {
+   "formula_bytes_per_token": 36864,
+   "formula_bytes_1024": 37748736,
+   "allocated_bytes_1024": 37748736,
+   "weights_bytes": 248879616
+  }
+ },
+ "smollm2_135m_llama_float32": {
+  "prefill_ms": {
+   "16": 23.813,
+   "64": 36.06,
+   "256": 75.108,
+   "1000": 562.117
+  },
+  "step_ms": {
+   "16": {
+    "decode": 20.821,
+    "nocache": 25.236,
+    "nocache_over_decode": 1.21
+   },
+   "64": {
+    "decode": 21.673,
+    "nocache": 36.636,
+    "nocache_over_decode": 1.69
+   },
+   "256": {
+    "decode": 21.744,
+    "nocache": 79.503,
+    "nocache_over_decode": 3.66
+   },
+   "1000": {
+    "decode": 26.54,
+    "nocache": 519.905,
+    "nocache_over_decode": 19.59
+   }
+  },
+  "generate_240": {
+   "cached_s": 5.554,
+   "nocache_s": 12.607,
+   "speedup": 2.27,
+   "cached_s_all": [
+    5.554,
+    5.595,
+    5.173
+   ],
+   "nocache_s_all": [
+    13.059,
+    12.607,
+    12.375
+   ],
+   "same_tokens": true,
+   "first_diff": null
+  },
+  "cache": {
+   "formula_bytes_per_token": 46080,
+   "formula_bytes_1024": 47185920,
+   "allocated_bytes_1024": 47185920,
+   "weights_bytes": 538060032
+  }
+ },
+ "smollm2_135m_llama_bfloat16": {
+  "prefill_ms": {
+   "16": 13.219,
+   "64": 23.49,
+   "256": 54.592,
+   "1000": 394.391
+  },
+  "step_ms": {
+   "16": {
+    "decode": 11.101,
+    "nocache": 14.033,
+    "nocache_over_decode": 1.26
+   },
+   "64": {
+    "decode": 12.311,
+    "nocache": 24.911,
+    "nocache_over_decode": 2.02
+   },
+   "256": {
+    "decode": 12.803,
+    "nocache": 52.804,
+    "nocache_over_decode": 4.12
+   },
+   "1000": {
+    "decode": 14.007,
+    "nocache": 444.85,
+    "nocache_over_decode": 31.76
+   }
+  },
+  "generate_240": {
+   "cached_s": 3.189,
+   "nocache_s": 8.674,
+   "speedup": 2.72,
+   "cached_s_all": [
+    3.217,
+    3.189,
+    2.952
+   ],
+   "nocache_s_all": [
+    8.674,
+    8.824,
+    8.291
+   ],
+   "same_tokens": false,
+   "first_diff": 7
+  },
+  "cache": {
+   "formula_bytes_per_token": 23040,
+   "formula_bytes_1024": 23592960,
+   "allocated_bytes_1024": 23592960,
+   "weights_bytes": 269030016
+  }
+ }
+}

@@ -1,0 +1,2 @@
+run: stage4/e17b_bf16_drift.py snapshot=bd553c0c1876d26f323f3615b2cd70df6c7928343b2b11f60929b3cb439359a8 spec={"script": "stage4/e17b_bf16_drift.py", "argv": [], "mem": "4G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 39G, swap free 5G, load 1.94 3.00 2.78

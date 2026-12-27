@@ -1,0 +1,4 @@
+run: stage19/e33_sampling_distribution.py snapshot=90d2a2dc8e78d44bd9bddde4028e37f30235e0edcac33b58c124d9dc564a9148 spec={"script": "stage19/e33_sampling_distribution.py", "argv": [], "mem": "4G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 38G, swap free 6G, load 1.36 2.21 3.39
+self_draft_15 0.041948456875604945
+ngram 0.03978002652626292

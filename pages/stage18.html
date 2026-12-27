@@ -1,0 +1,255 @@
+<title>LLM 추론 18단계 · tensor parallel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a lab notebook — one reading column, wide figures that break out of it, sticky section rail on top */
+:root{
+  --bg:#f5f6f3; --paper:#ffffff; --ink:#18212b; --muted:#5b6672; --line:#d9ded8;
+  --accent:#0b6e6e; --accent-soft:#dcefed; --hot:#b4442c; --hot-soft:#f7e3dd; --warn:#8a6100;
+  --s1:#0b6e6e; --s2:#b4442c; --s3:#4c5fb0; --s4:#7a8a3a;
+  --code-bg:#eef1ec;
+  --f-body:"IBM Plex Sans KR",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7;padding-inline:16px;padding-block:0 64px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:40px}
+header.hero{padding-top:36px;display:grid;gap:12px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0;text-wrap:balance}
+h3{font-size:16.5px;margin:0}
+p{margin:0;max-width:66ch}
+.lede{font-size:17px;color:var(--muted)}
+nav.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding-block:8px;margin-inline:-16px;padding-inline:16px}
+nav.rail a{font-size:13.5px;white-space:nowrap;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px}
+nav.rail a:hover,nav.rail a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+section{display:grid;gap:16px;scroll-margin-top:56px}
+.sec-h{display:flex;gap:12px;align-items:baseline}
+.sec-n{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-weight:600}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.term{display:grid;gap:4px}
+.term b{font-size:15px}
+.term span{color:var(--muted);font-size:14px}
+code,kbd{font-family:var(--f-mono);font-size:.88em;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--f-mono);font-size:13px;line-height:1.6;background:var(--code-bg);border-radius:8px;padding:14px;margin:0;overflow-x:auto}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.cap{font-size:13px;color:var(--muted)}
+.chip{font-family:var(--f-mono);font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.chip.real{color:var(--accent)} .chip.est{color:var(--warn)} .chip.src{color:var(--muted)} .chip.ok{color:var(--accent)}
+.scroll{overflow-x:auto}
+.scroll table{min-width:560px}
+svg text{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+svg .lab{fill:var(--ink);font-family:var(--f-body);font-size:12.5px}
+.readout{font-family:var(--f-mono);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+@media (max-width:720px){.flow{grid-template-columns:1fr}}
+.stepnote{display:grid;gap:8px;align-content:start}
+.stepnote .k{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.stepnote .where{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);word-break:break-all}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500}
+td.num{text-align:right;font-family:var(--f-mono)}
+td.zero{color:var(--accent);font-weight:600}
+.log{display:grid;gap:12px}
+.log .row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;border-left:3px solid var(--line);padding-left:12px}
+.log .row.hot{border-left-color:var(--hot)}
+.log .row.ok{border-left-color:var(--accent)}
+.log .t{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:3px}
+@media (max-width:520px){.log .row{grid-template-columns:1fr;gap:2px}}
+details{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details summary{cursor:pointer;font-weight:600;list-style:none}
+details summary::before{content:"Q ";font-family:var(--f-mono);color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .ans{display:grid;gap:8px}
+details .basis{font-size:13.5px;color:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-family:var(--f-mono);font-size:12px;padding:5px 8px;border-radius:6px;z-index:20;transform:translate(10px,-120%)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">LLM 추론 학습 · 18단계 · tensor parallel (CPU, gloo)</div>
+  <h1>나눈 만큼 빨라지지 않았다: 한 스텝에 all-reduce 24번</h1>
+  <p class="lede">3단계의 모델을 Megatron 방식으로 프로세스 여러 개에 나눴습니다. attention head와 MLP 채널을 나누고, 블록마다 all-reduce 두 번으로 합칩니다. 출력은 TP = 2, 3, 4 모두 단일 프로세스와 토큰 하나까지 같았고, rank당 가중치와 KV 캐시는 1/P가 되었습니다(E35). 하지만 한 PC 안의 gloo all-reduce는 작은 메시지에도 50~470 µs가 들었고(E36), 124M 모델의 decode 한 스텝은 같은 코드의 TP = 1과 비교해 TP = 3에서 <b>2% 빨라진 것이 최대</b>였습니다. TP = 6은 42% 느렸습니다(E37).</p>
+  <div class="readout"><span>이전 <b><a href="stage14.html" style="color:var(--accent)">14단계 벤치마크</a></b></span><span>다음 <b><a href="stage19.html" style="color:var(--accent)">19단계 speculative decoding</a></b></span><span>코드 <b>llm-inference-lab, stage18/</b></span></div>
+</header>
+
+<nav class="rail" aria-label="절 이동">
+  <a href="#concept">① 개념</a><a href="#flow">② 엔진 코드</a><a href="#numbers">③ 수치</a><a href="#debug">④ 문제 해결</a><a href="#qa">⑤ 면접 Q&amp;A</a><a href="#try">⑥ 직접 해보기</a>
+</nav>
+
+<section id="concept">
+  <div class="sec-h"><span class="sec-n">①</span><h2>기초와 개념</h2></div>
+  <div class="grid2">
+    <div class="card term"><b>column-parallel</b><span>가중치를 출력 차원으로 나눕니다. rank마다 출력의 일부(head 몇 개, MLP 채널 일부)를 계산하고, 그 뒤 연산(attention, GELU, SwiGLU 원소곱)이 rank 안에서 끝나므로 통신이 없습니다.</span></div>
+    <div class="card term"><b>row-parallel</b><span>가중치를 입력 차원으로 나눕니다. rank마다 자기 입력 조각으로 전체 크기의 부분합을 내고, all-reduce(합)로 합칩니다. bias는 한 번만 더합니다. 이 단계는 합친 뒤에, vLLM은 rank 0의 GEMM에서 더합니다.</span></div>
+    <div class="card term"><b>블록마다 all-reduce 두 번</b><span>attention 출력 투영 뒤 한 번, MLP down 투영 뒤 한 번. 124M 모델(12층)은 decode 한 스텝에 24번, SmolLM2-135M(30층)은 60번입니다.</span></div>
+    <div class="card term"><b>GQA와 TP 크기</b><span>같은 KV head를 쓰는 q head 묶음이 한 rank에 있어야 하므로 P는 KV head 수를 나눠야 합니다. SmolLM2-135M(q 9, KV 3)은 TP = 3만 됩니다. rank마다 KV 캐시는 자기 KV head만 담아 1/P입니다.</span></div>
+    <div class="card term"><b>복제한 것</b><span>embedding, LayerNorm/RMSNorm, 출력 head는 rank마다 통째로 둡니다. 그래서 all-reduce 뒤에는 모든 rank의 활성화가 같고, 모든 rank가 같은 logits로 같은 토큰을 고릅니다. 124M 모델에서 출력 head는 38.6M, 매개변수의 31%입니다.</span></div>
+    <div class="card term"><b>gloo</b><span>PyTorch의 CPU용 collective 백엔드입니다. 이 단계는 한 PC 안의 프로세스끼리 loopback TCP로 통신합니다. GPU에서는 NCCL이 NVLink나 PCIe로 통신하며, 그 비용은 이 페이지로 알 수 없습니다.</span></div>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="sec-h"><span class="sec-n">②</span><h2>vLLM 코드에서 본 이 단계</h2></div>
+  <div class="card flow">
+    <div class="stepnote" aria-live="polite">
+      <div class="k" id="fk"></div><h3 id="ft"></h3><p id="fd"></p><div class="where" id="fw"></div>
+      <div class="btns"><button id="fprev">이전</button><button id="fnext" class="primary">다음</button><button id="ffirst">처음</button></div>
+    </div>
+    <pre id="fcode" aria-label="코드 발췌"></pre>
+  </div>
+  <p class="cap">인용은 vLLM v0.27.1 태그의 코드입니다. 읽기만 했고, vLLM으로 TP를 돌려 보지는 않았습니다.</p>
+</section>
+
+<section id="numbers">
+  <div class="sec-h"><span class="sec-n">③</span><h2>수치: 이 PC에서 잰 값</h2></div>
+  <div class="card">
+    <h3>E35. TP 출력은 단일 프로세스와 같은가</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>모델</th><th style="text-align:right">TP</th><th style="text-align:right">greedy 64토큰 같음</th><th style="text-align:right">prefill logits 최대 차이</th><th style="text-align:right">argmax 일치</th><th style="text-align:right">rank당 블록 가중치</th><th style="text-align:right">rank당 KV 캐시</th></tr></thead>
+      <tbody id="t35"></tbody>
+    </table></div>
+    <p><b>모든 설정에서 세 프롬프트의 64토큰이 단일 프로세스와 같았습니다.</b> 합하는 순서가 바뀌어 logits는 최대 2.3e-4 다르지만, 모든 prefill 위치에서 argmax가 같았습니다. TP = 1의 SmolLM2 차이가 0인 것은 TP 코드가 TP = 1에서 단일 프로세스와 같은 연산을 한다는 뜻입니다. 124M 모델의 TP = 1 차이(4.6e-5~9.2e-5)는 bias를 더하는 순서 차이로 봅니다(확인하지 않음). KV 캐시는 첫 프롬프트 기준입니다.</p>
+  </div>
+  <div class="card">
+    <h3>E36. gloo all-reduce 한 번의 시간</h3>
+    <div class="scroll"><svg id="c36" viewBox="0 0 760 260" width="100%" role="img" aria-label="메시지 크기별 all-reduce 시간"></svg></div>
+    <p><b>256 B~16 KB에서는 크기와 거의 무관했습니다(2프로세스 53~56 µs, 4프로세스 127~143 µs, 8프로세스 377~471 µs).</b> decode 메시지(토큰 하나, 768 float = 3 KB)가 이 구간에 있습니다. 64 MiB에서는 7.1, 2.3, 1.1 GB/s였습니다. 「지연 + 크기 × 대역폭」 직선 하나로는 맞지 않아(최대 오차 51~79%) 양 끝의 측정값을 그대로 적었습니다. 중앙값이고, 모든 크기에서 합이 맞는지 확인했습니다.</p>
+  </div>
+  <div class="card">
+    <h3>E37. decode 한 스텝: 전체 12 스레드를 나눠 쓸 때</h3>
+    <div class="btns"><span class="cap">batch</span><div class="seg" id="bb"><button aria-pressed="true" data-b="1">1</button><button aria-pressed="false" data-b="16">16</button></div></div>
+    <div class="scroll"><svg id="c37" viewBox="0 0 760 250" width="100%" role="img" aria-label="TP별 decode 스텝 시간"></svg></div>
+    <p><b>프로세스를 나눠서 얻은 것은 거의 없었습니다.</b> TP 코드는 통신이 없는 TP = 1에서도 4단계 단일 프로세스보다 약 5% 빨랐습니다(batch 1: 20.2 → 19.2 ms, 원인은 확인하지 않음). 그래서 나눈 효과는 TP = 1과 비교합니다. batch 1에서 TP = 2는 같았고, TP = 3은 2% 빨랐으며, TP = 4는 12%, TP = 6은 42% 느렸습니다. batch 16에서는 TP = 2~6이 모두 TP = 1(28.5 ms)보다 느렸습니다. 위 문장의 배율은 반복 3회의 중앙값이고, 그래프는 같은 실행의 평균입니다. 막대는 스텝 시간의 평균, 진한 부분은 같은 스텝들에서 rank 0이 all-reduce 안에서 보낸 시간의 평균입니다. 느린 rank를 기다린 시간도 들어 있어 통신 자체의 상한입니다. 「단일」은 4단계 <code>forward_cached</code>를 12 스레드로 돌린 기준이고, TP = 1은 TP 코드를 통신 없이 돌린 것입니다. 반복 3회의 중앙값이며, 설정 순서는 고정했고 측정 끝 무렵 다른 작업의 부하가 올라갔습니다(load 2.7 → 10.9).</p>
+    <p>빨라지지 않은 이유로 세 가지를 봅니다. 매 스텝 all-reduce 24번이 지연으로 더해지고, rank마다 스레드가 줄어 각자의 행렬곱이 느려지며, 복제한 출력 head(매개변수의 31%)는 나눠지지 않습니다. 매개변수 비율로만 따지면 통신이 0이어도 TP = 2의 상한은 약 1.5배입니다. 세 요인의 시간 비율은 재지 않았습니다.</p>
+  </div>
+</section>
+
+<section id="debug">
+  <div class="sec-h"><span class="sec-n">④</span><h2>문제 해결 과정</h2></div>
+  <div class="log">
+    <div class="row hot"><div class="t">이슈 작성</div><div><b>이슈 본문이 게시 전 검토에서 세 번 떨어졌다.</b> MLP gate 투영을 빠뜨린 것, 4단계 cached decode를 기준으로 명시하지 않은 것, 두 모델의 구조 차이(fused QKV와 bias)를 한 목록으로 뭉뚱그린 것을 지적받아 고쳤습니다.</div></div>
+    <div class="row hot"><div class="t">테스트</div><div><b>rank 결과를 tensor로 넘기자 부모 프로세스가 받지 못했다.</b> torch는 tensor의 저장소를 파일 기술자로 넘기는데, rank가 끝나면 그 기술자가 사라집니다. numpy 배열로 넘기게 바꿨습니다.</div></div>
+    <div class="row hot"><div class="t">변이 확인</div><div><b>코드를 다섯 가지로 고장 냈고 다섯 모두 테스트가 잡았다.</b> bias를 rank마다 더하기, all-reduce 빼기, KV head 조각을 rank 0 것으로 고정, MLP 채널 조각을 잘못 자르기 두 가지입니다.</div></div>
+    <div class="row hot"><div class="t">실행 중 발견</div><div><b>gloo가 C++에서 stdout으로 연결 로그를 찍어 결과 JSON이 깨졌다.</b> rank마다 stdout을 stderr로 돌리고 E35, E36을 다시 돌렸습니다. 마일스톤 검토는 shard가 원래 가중치를 붙잡고 있는 문제(잘라 복사한 텐서의 autograd 그래프), 캐시가 가득 찬 뒤의 쓰기를 막지 않는 문제, fp32로 고정된 캐시, E35가 쓰지 않은 캐시의 크기를 잰 문제, 이 그래프가 서로 다른 통계를 곱한 문제를 찾았습니다. 모두 고치고 회귀 테스트를 넣은 뒤 E35를 다시 돌렸고 수치는 같았습니다. E37은 고치기 전 코드로 잰 것이라, rank마다 원래 가중치가 메모리에 더 남아 있었습니다. 계산량은 같지만 시간에 준 영향은 확인하지 않았습니다. E37은 TP = 8을 넣었다가 실행 전 검토에서 12 head가 8로 나눠지지 않는다는 지적을 받아, TP = 1, 2, 3, 4, 6과 전체 12 스레드로 바꿨습니다.</div></div>
+    <div class="row"><div class="t">조건</div><div><b>한 PC, 공유 데스크톱, gloo, 작은 모델이다.</b> GPU, NCCL, NVLink의 TP 비용과 이득은 이 페이지의 근거가 되지 않습니다.</div></div>
+  </div>
+</section>
+
+<section id="qa">
+  <div class="sec-h"><span class="sec-n">⑤</span><h2>면접 Q&amp;A</h2></div>
+  <div class="btns"><button id="qaopen">모두 펼치기</button><button id="qaclose">모두 접기</button></div>
+  <div style="display:grid;gap:10px" id="qalist"></div>
+</section>
+
+<section id="try">
+  <div class="sec-h"><span class="sec-n">⑥</span><h2>직접 해보기</h2></div>
+  <div class="card">
+    <pre>MEM=6G  run stage18/e35_tp_correctness.py > results/e35_tp_correctness.json
+MEM=6G  run stage18/e36_allreduce.py      > results/e36_allreduce.json
+MEM=12G run stage18/e37_tp_decode.py      > results/e37_tp_decode.json
+python -m unittest tests.test_tp -v</pre>
+    <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li>출력 head를 vocab 범위로 나누고(rank마다 logits 일부) 마지막에 all-gather로 합쳐 보세요. E37의 TP = 2는 얼마나 바뀌나요?</li>
+      <li>E37에서 rank마다 스레드를 12개씩 주면(전체 스레드를 늘리면) TP의 손익은 어떻게 바뀌나요? 이 PC의 물리 코어 수와 함께 보세요.</li>
+      <li>batch를 64, 256으로 키우면 all-reduce 메시지가 커집니다. E36의 어느 구간으로 옮겨 가고, 통신 비율은 어떻게 되나요?</li>
+      <li>SmolLM2-135M을 TP = 3으로 E37처럼 재 보세요. 블록이 30개라 all-reduce가 스텝당 60번입니다.</li>
+    </ol>
+  </div>
+  <p class="cap">다음: GPU 단계(5~12)와 함께, NCCL로 같은 분할을 재기.</p>
+</section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function txt(p,x,y,s,a){const t=el('text',Object.assign({x,y},a||{}),p);t.textContent=s;return t}
+const tip=document.getElementById('tip');
+function hover(node,label){node.addEventListener('pointermove',e=>{tip.hidden=false;tip.textContent=label;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'});node.addEventListener('pointerleave',()=>tip.hidden=true)}
+const R={"e35":[["gpt2",1,340070400,0,[[true,4.57763671875e-05,5,5,5087232],[true,5.340576171875e-05,14,14,5750784],[true,9.1552734375e-05,12,12,5603328]]],["gpt2",2,170072064,4680,[[true,5.340576171875e-05,5,5,2543616],[true,6.866455078125e-05,14,14,2875392],[true,0.0001220703125,12,12,2801664]]],["gpt2",4,85072896,4680,[[true,4.57763671875e-05,5,5,1271808],[true,5.7220458984375e-05,14,14,1437696],[true,0.000152587890625,12,12,1400832]]],["smollm2_135m",1,424673280,0,[[true,0.0,5,5,3179520],[true,0.0,14,14,3594240],[true,0.0,7,7,3271680]]],["smollm2_135m",3,141557760,11700,[[true,0.00010013580322265625,5,5,1059840],[true,0.00013446807861328125,14,14,1198080],[true,0.000225067138671875,7,7,1090560]]]],"e36":{"2":[[4,3.279512748122215e-05],[16,5.595013499259949e-05],[64,5.325488746166229e-05],[256,5.331495776772499e-05],[1024,5.3155235946178436e-05],[4096,5.471007898449898e-05],[16384,5.5904965847730637e-05],[65536,8.868472650647163e-05],[262144,0.00012360978871583939],[1048576,0.00021629128605127335],[4194304,0.0005376157350838184],[16777216,0.0021824617870151997],[67108864,0.009497310034930706]],"4":[[4,5.277525633573532e-05],[16,0.00010900991037487984],[64,0.00017717992886900902],[256,0.0001310352236032486],[1024,0.0001274198293685913],[4096,0.00012806477025151253],[16384,0.00014246487990021706],[65536,0.00014038989320397377],[262144,0.00017568562179803848],[1048576,0.00027545494958758354],[4194304,0.0008058655075728893],[16777216,0.00631906371563673],[67108864,0.02924712561070919]],"8":[[4,9.820982813835144e-05],[16,0.00017030443996191025],[64,0.0004614107310771942],[256,0.00045729009434580803],[1024,0.0004712655209004879],[4096,0.0004598451778292656],[16384,0.00037693511694669724],[65536,0.0004763603210449219],[262144,0.0005637602880597115],[1048576,0.000860889907926321],[4194304,0.002383376006036997],[16777216,0.016970189288258553],[67108864,0.06160933384671807]]},"e37":[[1,"stage4_single",1,0.020233954302966595,0.0,0.02074425590399187,0.0],[1,"tp",1,0.019176358822733164,0.0,0.01933710688899737,0.0],[1,"tp",2,0.01874665915966034,0.1434525353712994,0.01898250644444488,0.002723088677157648],[1,"tp",3,0.018649023957550526,0.2362948506938804,0.019034704862860963,0.00449780274357181],[1,"tp",4,0.021424429956823587,0.34824743490542237,0.022532517730724066,0.007846891501685604],[1,"tp",6,0.025459012016654015,0.46847531757298866,0.026276862059603445,0.012310061298194341],[1,"stage4_single",1,0.02026207884773612,0.0,0.020626541663659737,0.0],[1,"tp",1,0.019154484383761883,0.0,0.019225619558710605,0.0],[1,"tp",2,0.01924666902050376,0.1468970522345694,0.019349287773366086,0.0028423533367458727],[1,"tp",3,0.019044668413698673,0.24114213541734364,0.01939061505254358,0.004675894320826046],[1,"tp",4,0.021401934791356325,0.31611448958288846,0.02180229545047041,0.006892021498060785],[1,"tp",6,0.027240562718361616,0.45768004218240366,0.027999132114928216,0.012814643967431039],[1,"stage4_single",1,0.02012133924290538,0.0,0.02017744221666362,0.0],[1,"tp",1,0.020324828568845987,0.0,0.020628156460588798,0.0],[1,"tp",2,0.01945742452517152,0.1466857722995756,0.0196955037972657,0.0028890501853311434],[1,"tp",3,0.018785884603857994,0.2202111581790089,0.01914656296139583,0.00421628680487629],[1,"tp",4,0.02190784551203251,0.36884119899520995,0.02373363841616083,0.008753943649935536],[1,"tp",6,0.028112442698329687,0.4656420105385997,0.028735919942846522,0.013380651536863297],[16,"stage4_single",1,0.03362978110089898,0.0,0.03395451488904655,0.0],[16,"tp",1,0.030768899712711573,0.0,0.030053691370994784,0.0],[16,"tp",2,0.043362985365092754,0.093993931722491,0.04299291437200736,0.004041073058033362],[16,"tp",3,0.03318189084529877,0.16777198187692563,0.03321198659250513,0.005572040812694468],[16,"tp",4,0.04084414942190051,0.236490599374853,0.04153474858321715,0.009822577587328851],[16,"tp",6,0.0736079104244709,0.23111389225082687,0.07419163311715238,0.017146717102150433],[16,"stage4_single",1,0.030381193850189447,0.0,0.03040321527805645,0.0],[16,"tp",1,0.028476362582296133,0.0,0.028880264129838906,0.0],[16,"tp",2,0.041202264837920666,0.0833754298404359,0.041589235232095234,0.0034675203642109413],[16,"tp",3,0.034357521682977676,0.15688250568660295,0.034228586475364864,0.005369866412365809],[16,"tp",4,0.039383943658322096,0.21888008158202024,0.03900527338555548,0.008537477420759387],[16,"tp",6,0.07296331413090229,0.2337378695091575,0.07296529751329217,0.01705475318885874],[16,"stage4_single",1,0.03086560033261776,0.0,0.031705790854175575,0.0],[16,"tp",1,0.027855913620442152,0.0,0.02782094084250275,0.0],[16,"tp",2,0.03547765640541911,0.08297004545560749,0.036209992264048196,0.003004344704095274],[16,"tp",3,0.03240397106856108,0.1961657596246608,0.03413063439074904,0.006695261821732856],[16,"tp",4,0.03723824303597212,0.2353078219480523,0.037193927870248444,0.008752022156841122],[16,"tp",6,0.07254921412095428,0.23750201019021763,0.07394885759276804,0.017563002329552546]]};
+const f1=v=>v.toFixed(1),f2=v=>v.toFixed(2);
+const med=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
+const MB=b=>(b/1e6).toFixed(b<1e7?2:0)+' MB';
+
+const S=[
+ {k:'1/5 · QKV',t:'head 단위로 나누는 column-parallel',d:'vLLM의 GPT-2는 fused c_attn을 QKVParallelLinear로 만듭니다. rank마다 head = 전체 head / TP를 갖습니다. 이 단계의 TPShard가 q, k, v 행을 head 범위로 잘라 붙이는 것과 같은 분할입니다.',w:'vllm/model_executor/models/gpt2.py:74-92',c:'        self.num_heads = total_num_heads // tensor_model_parallel_world_size\n        ...\n        self.c_attn = QKVParallelLinear(\n            self.hidden_size,\n            self.head_dim,\n            total_num_heads,\n            bias=True, ...)\n        self.c_proj = RowParallelLinear(\n            self.hidden_size,\n            self.hidden_size,\n            bias=True, ...)'},
+ {k:'2/5 · row-parallel',t:'bias는 rank 0만, 합은 all-reduce',d:'RowParallelLinear는 rank 0만 GEMM에 bias를 넣고 다른 rank는 넣지 않아, all-reduce 뒤 bias가 한 번만 남습니다. 이 단계는 all-reduce 뒤에 한 번 더하는 방식으로 같은 결과를 냅니다.',w:'vllm/model_executor/layers/linear.py:1761-1767',c:'        # Only fuse bias add into GEMM for rank 0 (this ensures that\n        # bias will not get added more than once in TP>1 case)\n        bias_ = None if (self.tp_rank > 0 or self.skip_bias_add) else self.bias\n        output_parallel = self.quant_method.apply(self, input_parallel, bias_)\n\n        if self.reduce_results and self.tp_size > 1:\n            output = tensor_model_parallel_all_reduce(output_parallel)'},
+ {k:'3/5 · MLP',t:'c_fc는 column, c_proj는 row',d:'MLP도 같은 짝입니다. 첫 투영을 열로 나눠 GELU를 rank 안에서 끝내고, 두 번째 투영을 행으로 나눠 all-reduce 한 번으로 합칩니다. 그래서 블록마다 all-reduce가 두 번입니다.',w:'vllm/model_executor/models/gpt2.py:123-136',c:'        self.c_fc = ColumnParallelLinear(hidden_size, intermediate_size, bias=True, ...)\n        self.c_proj = RowParallelLinear(intermediate_size, hidden_size, bias=True, ...)'},
+ {k:'4/5 · embedding',t:'vocab을 나눈 embedding',d:'VocabParallelEmbedding은 rank마다 vocab 일부만 갖습니다. 자기 범위 밖 토큰의 출력은 0으로 가린 뒤 all-reduce로 합칩니다. 이 단계는 embedding을 rank마다 통째로 둡니다.',w:'vllm/model_executor/layers/vocab_parallel_embedding.py:501-506',c:'        output_parallel = self.quant_method.embedding(self, masked_input.long())\n        # Mask the output embedding.\n        if self.tp_size > 1:\n            output_parallel.masked_fill_(input_mask.unsqueeze(-1), 0)\n            # Reduce across all the model parallel GPUs.\n            return tensor_model_parallel_all_reduce(output_parallel)'},
+ {k:'5/5 · logits',t:'나눈 logits는 gather로 합친다',d:'ParallelLMHead도 vocab을 나누므로 rank마다 logits 일부가 나옵니다. LogitsProcessor가 플랫폼에 따라 all-gather 또는 gather로 모읍니다. 이 단계에서 출력 head(매개변수 31%)를 나누지 않은 것이 E37 상한의 한 원인입니다.',w:'vllm/model_executor/layers/logits_processor.py:84-95',c:'    def _gather_logits(self, logits: torch.Tensor) -> torch.Tensor:\n        ...\n        if self.use_all_gather:\n            ...\n            logits = tensor_model_parallel_all_gather(logits)\n        else:\n            ...\n            logits = tensor_model_parallel_gather(logits)'}
+];
+let fi=0;const fk=document.getElementById('fk'),ft=document.getElementById('ft'),fd=document.getElementById('fd'),fw=document.getElementById('fw');
+function drawFlow(){const s=S[fi];fk.textContent=s.k;ft.textContent=s.t;fd.textContent=s.d;fw.textContent=s.w;document.getElementById('fcode').textContent=s.c}
+document.getElementById('fnext').onclick=()=>{fi=Math.min(S.length-1,fi+1);drawFlow()};
+document.getElementById('fprev').onclick=()=>{fi=Math.max(0,fi-1);drawFlow()};
+document.getElementById('ffirst').onclick=()=>{fi=0;drawFlow()};
+
+function t35(){document.getElementById('t35').innerHTML=R.e35.map(([m,w,wb,calls,ps])=>{
+  const eq=ps.every(p=>p[0]),mx=Math.max(...ps.map(p=>p[1])),ag=ps.reduce((s,p)=>s+p[2],0),tot=ps.reduce((s,p)=>s+p[3],0);
+  return `<tr><td>${m==='gpt2'?'124M (12 head)':'SmolLM2-135M (KV 3)'}</td><td class="num">${w}</td><td class="num ${eq?'zero':''}">${eq?'3 / 3':'아니오'}</td><td class="num">${mx.toExponential(1)}</td><td class="num">${ag} / ${tot}</td><td class="num">${MB(wb)}</td><td class="num">${MB(ps[0][4])}</td></tr>`}).join('');}
+
+function c36(){const s=document.getElementById('c36');s.innerHTML='';const X0=70,X1=600,Y0=14,Y1=206;
+  const lx=b=>Math.log10(b),ly=t=>Math.log10(t*1e6);const x0=0,x1=Math.log10(2**26),y0=1,y1=5;
+  const sx=b=>X0+(lx(b)-x0)/(x1-x0)*(X1-X0),sy=t=>Y1-(ly(t)-y0)/(y1-y0)*(Y1-Y0);
+  [10,100,1000,10000,100000].forEach(u=>{const y=Y1-(Math.log10(u)-y0)/(y1-y0)*(Y1-Y0);el('line',{x1:X0,x2:X1,y1:y,y2:y,stroke:css('--line'),'stroke-width':0.6},s);txt(s,X0-8,y+4,u>=1000?(u/1000)+' ms':u+' µs',{'text-anchor':'end'})});
+  [[4,'4 B'],[1024,'1 KB'],[1048576,'1 MB'],[67108864,'64 MB']].forEach(([b,l])=>txt(s,sx(b),Y1+16,l,{'text-anchor':'middle'}));
+  el('rect',{x:sx(256),y:Y0,width:sx(16384)-sx(256),height:Y1-Y0,fill:css('--accent-soft'),opacity:0.6},s);txt(s,(sx(256)+sx(16384))/2,Y0+12,'decode 메시지 구간',{'text-anchor':'middle',class:'lab'});
+  const cols={'2':'--s1','4':'--s3','8':'--s2'};
+  Object.entries(R.e36).forEach(([w,rows])=>{const col=css(cols[w]);el('path',{d:rows.map((r,i)=>`${i?'L':'M'}${sx(r[0])},${sy(r[1])}`).join(' '),fill:'none',stroke:col,'stroke-width':2.2},s);
+    rows.forEach(r=>{const p=el('circle',{cx:sx(r[0]),cy:sy(r[1]),r:3.5,fill:col},s);hover(p,`${w}프로세스, ${r[0]} B: ${f1(r[1]*1e6)} µs`)});
+    const last=rows[rows.length-1];txt(s,X1+8,sy(last[1])+4,w+'프로세스',{class:'lab',style:`fill:${col}`})});
+  txt(s,X0,248,'all-reduce 한 번 (중앙값, 양쪽 축 로그)',{});}
+
+let batch=1;
+document.querySelectorAll('#bb button').forEach(b=>b.onclick=()=>{batch=+b.dataset.b;document.querySelectorAll('#bb button').forEach(x=>x.setAttribute('aria-pressed',x===b));c37()});
+function c37(){const s=document.getElementById('c37');s.innerHTML='';const rows=R.e37.filter(r=>r[0]===batch);
+  const cfgs=[['stage4_single',1,'단일'],['tp',1,'TP 1'],['tp',2,'TP 2'],['tp',3,'TP 3'],['tp',4,'TP 4'],['tp',6,'TP 6']];
+  const v=cfgs.map(([c,w,l])=>{const r=rows.filter(x=>x[1]===c&&x[2]===w);const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;return {l,ms:mean(r.map(x=>x[5]*1e3)),ar:mean(r.map(x=>x[6]*1e3))}});
+  const X0=80,X1=620,mx=Math.ceil(Math.max(...v.map(x=>x.ms))/10)*10,sc=m=>m/mx*(X1-X0),base=v[1].ms;
+  for(let t=0;t<=mx;t+=10){el('line',{x1:X0+sc(t),x2:X0+sc(t),y1:6,y2:212,stroke:css('--line'),'stroke-width':0.6},s);txt(s,X0+sc(t),228,t+' ms',{'text-anchor':'middle'})}
+  el('line',{x1:X0+sc(base),x2:X0+sc(base),y1:6,y2:212,stroke:css('--hot'),'stroke-width':1.2,'stroke-dasharray':'4 3'},s);
+  v.forEach((x,i)=>{const y=10+i*34;txt(s,X0-8,y+16,x.l,{'text-anchor':'end',class:'lab'});
+    const b=el('rect',{x:X0,y,width:sc(x.ms),height:22,rx:3,fill:css('--s3'),opacity:0.45},s);
+    el('rect',{x:X0,y,width:sc(x.ar),height:22,rx:3,fill:css('--s2')},s);hover(b,`${x.l}: 스텝 평균 ${f2(x.ms)} ms, 그중 all-reduce ${f2(x.ar)} ms`);
+    txt(s,X0+sc(x.ms)+6,y+16,`${f1(x.ms)} ms (${(base/x.ms).toFixed(2)}×)`,{class:'lab'})});
+  txt(s,X0,246,'decode 스텝 시간의 평균 (반복 3회 × 64스텝), 배율과 점선은 TP 1 기준. 진한 부분: 같은 스텝들의 all-reduce 시간 평균',{});}
+
+const QA=[
+ ['tensor parallel에서 블록마다 통신은 몇 번이고, 왜 그 수인가?','두 번입니다. attention은 q, k, v를 head로 열 분할하면 head끼리 독립이라 통신 없이 계산되고, 출력 투영을 행 분할해 부분합을 all-reduce 한 번으로 합칩니다. MLP도 첫 투영 열 분할, down 투영 행 분할로 한 번입니다. 열과 행을 짝지어 놓는 것이 핵심입니다.','stage18/tp.py · Megatron-LM 3절'],
+ ['GQA 모델은 TP 크기에 어떤 제약이 있나?','같은 KV head를 쓰는 q head들이 한 rank에 모여야 하므로 TP가 KV head 수를 나눠야 합니다. SmolLM2-135M은 KV head가 3이라 TP = 3만 됩니다. KV head보다 TP가 크면 KV head를 복제해야 하고, 그만큼 KV 캐시 절감이 줄어듭니다(이 단계에서 구현하지 않음).','E35'],
+ ['TP를 늘리면 decode가 빨라지나?','이 CPU에서는 거의 아니었습니다. 124M 모델 batch 1에서 같은 코드의 TP = 1과 비교하면 TP = 3이 2% 빨랐던 것이 최대이고, TP = 6은 42% 느렸습니다. 매 스텝 all-reduce 24번이 50 µs 이상씩 더해지고, rank마다 스레드가 줄며, 출력 head를 나누지 않았기 때문으로 봅니다. GPU에서는 TP가 장치 수를 늘려 메모리 대역폭을 합치므로 결과가 다를 수 있고, NVLink의 all-reduce 비용은 따로 재야 합니다.','E36 · E37'],
+ ['작은 all-reduce는 왜 크기와 무관한가?','지연이 지배하기 때문입니다. 한 PC 안의 gloo에서 256 B~16 KB는 2프로세스 53~56 µs로 거의 같았고, 프로세스 수가 늘면 단계가 늘어 4프로세스 127~143 µs, 8프로세스 377~471 µs가 되었습니다. decode의 메시지(토큰 하나의 hidden state)는 이 구간이라, TP 비용은 통신량보다 통신 횟수로 정해집니다.','E36'],
+ ['bias는 어떻게 처리하나?','row-parallel 층의 bias는 한 번만 더해야 합니다. rank마다 더하면 P번 더해집니다. vLLM은 rank 0의 GEMM에만 bias를 넣고, 이 단계는 all-reduce 뒤에 한 번 더합니다. 테스트에서 rank마다 더하도록 고장 내면 실패하는 것을 확인했습니다.','linear.py:1763 · tests/test_tp.py']
+];
+document.getElementById('qalist').innerHTML=QA.map(q=>`<details><summary>${q[0]}</summary><div class="ans"><p>${q[1]}</p><p class="basis">근거: ${q[2]}</p></div></details>`).join('');
+document.getElementById('qaopen').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=true);
+document.getElementById('qaclose').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=false);
+function all(){drawFlow();t35();c36();c37()}
+all();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+new MutationObserver(all).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>

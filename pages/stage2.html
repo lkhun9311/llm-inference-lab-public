@@ -1,0 +1,293 @@
+<title>LLM 추론 2단계 · PyTorch 텐서</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a lab notebook — one reading column, wide figures that break out of it, sticky section rail on top */
+:root{
+  --bg:#f5f6f3; --paper:#ffffff; --ink:#18212b; --muted:#5b6672; --line:#d9ded8;
+  --accent:#0b6e6e; --accent-soft:#dcefed; --hot:#b4442c; --hot-soft:#f7e3dd; --warn:#8a6100;
+  --s1:#0b6e6e; --s2:#b4442c; --s3:#4c5fb0; --s4:#7a8a3a;
+  --code-bg:#eef1ec;
+  --f-body:"IBM Plex Sans KR",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7;padding-inline:16px;padding-block:0 64px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:40px}
+header.hero{padding-top:36px;display:grid;gap:12px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0;text-wrap:balance}
+h3{font-size:16.5px;margin:0}
+p{margin:0;max-width:66ch}
+.lede{font-size:17px;color:var(--muted)}
+nav.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding-block:8px;margin-inline:-16px;padding-inline:16px}
+nav.rail a{font-size:13.5px;white-space:nowrap;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px}
+nav.rail a:hover,nav.rail a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+section{display:grid;gap:16px;scroll-margin-top:56px}
+.sec-h{display:flex;gap:12px;align-items:baseline}
+.sec-n{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-weight:600}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.term{display:grid;gap:4px}
+.term b{font-size:15px}
+.term span{color:var(--muted);font-size:14px}
+code,kbd{font-family:var(--f-mono);font-size:.88em;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--f-mono);font-size:13px;line-height:1.6;background:var(--code-bg);border-radius:8px;padding:14px;margin:0;overflow-x:auto}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.cap{font-size:13px;color:var(--muted)}
+.chip{font-family:var(--f-mono);font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.chip.real{color:var(--accent)} .chip.est{color:var(--warn)} .chip.src{color:var(--muted)}
+.scroll{overflow-x:auto}
+svg text{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+svg .lab{fill:var(--ink);font-family:var(--f-body);font-size:12.5px}
+.readout{font-family:var(--f-mono);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink)}
+/* flow map */
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+@media (max-width:720px){.flow{grid-template-columns:1fr}}
+.box{fill:var(--paper);stroke:var(--line);stroke-width:1.5}
+.box.on{fill:var(--accent-soft);stroke:var(--accent)}
+.edge{stroke:var(--line);stroke-width:2;fill:none}
+.edge.on{stroke:var(--accent);stroke-width:3}
+.stepnote{display:grid;gap:8px;align-content:start}
+.stepnote .k{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.stepnote .where{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);word-break:break-all}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500}
+td.num{text-align:right;font-family:var(--f-mono)}
+/* problem log */
+.log{display:grid;gap:12px}
+.log .row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;border-left:3px solid var(--line);padding-left:12px}
+.log .row.hot{border-left-color:var(--hot)}
+.log .row.ok{border-left-color:var(--accent)}
+.log .t{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:3px}
+@media (max-width:520px){.log .row{grid-template-columns:1fr;gap:2px}}
+/* qa */
+details{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details summary{cursor:pointer;font-weight:600;list-style:none}
+details summary::before{content:"Q ";font-family:var(--f-mono);color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .ans{display:grid;gap:8px}
+details .basis{font-size:13.5px;color:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-family:var(--f-mono);font-size:12px;padding:5px 8px;border-radius:6px;z-index:20;transform:translate(10px,-120%)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">LLM 추론 학습 · 2단계 · PyTorch 텐서</div>
+  <h1>텐서는 숫자가 아니라 숫자를 읽는 방법이다</h1>
+  <p class="lede">텐서 하나는 메모리 덩어리(storage)와 그것을 읽는 규칙(shape · stride · dtype · device)으로 되어 있습니다. 규칙만 바꾸면 복사 없이 전치가 되고, dtype을 바꾸면 같은 곱셈이 4배 빨라지거나 1만 2천 배 느려집니다. 이 PC의 CPU에는 bf16 명령은 있고 fp16 명령은 없습니다. fp16 행렬곱은 oneDNN을 거치지 않았고, gdb로 세 번 멈춰 보니 매번 torch의 기본 gemm이 스레드 하나에서 스칼라 명령으로 돌고 있었습니다. vLLM은 CPU에서 bf16을 먼저 고릅니다.</p>
+  <div class="readout"><span>이전 <b><a href="stage1.html" style="color:var(--accent)">1단계 C++ 기초</a></b></span><span>torch <b>2.9.1+cpu · 스레드 16 · AVX512</b></span><span>코드 <b>llm-inference-lab · stage2/</b></span></div>
+</header>
+
+<nav class="rail" aria-label="절 이동">
+  <a href="#concept">① 개념</a><a href="#view">② view 그림</a><a href="#flow">③ vLLM 흐름 · 코드</a><a href="#numbers">④ 수치</a><a href="#debug">⑤ 문제 해결</a><a href="#qa">⑥ 면접 Q&amp;A</a><a href="#try">⑦ 직접 해보기</a>
+</nav>
+
+<section id="concept">
+  <div class="sec-h"><span class="sec-n">①</span><h2>기초와 개념</h2></div>
+  <div class="grid2">
+    <div class="card term"><b>storage와 view</b><span>텐서의 숫자는 storage라는 1차원 메모리에 있습니다. <code>t()</code>, 슬라이싱, <code>view()</code>는 storage를 그대로 두고 읽는 규칙만 바꾼 새 텐서(view)를 만듭니다. <code>contiguous()</code>는 이미 연속이면 자기 자신을 그대로 돌려주고, 아니면 규칙대로 읽은 순서로 새 storage에 복사합니다(<code>results/stage2_probe_semantics.json</code>).</span></div>
+    <div class="card term"><b>shape과 stride</b><span>stride는 각 차원에서 한 칸 갈 때 storage에서 몇 칸 건너뛰는지입니다. 4096×4096 행렬은 stride (4096, 1), 전치하면 (1, 4096). 1단계 E7의 「열 방향 읽기」가 바로 stride 4096입니다.</span></div>
+    <div class="card term"><b>dtype: 비트를 어디에 쓰나</b><span>fp32는 부호 1 · 지수 8 · 가수 23비트. bf16은 1 · 8 · 7로 지수 비트가 fp32와 같아 범위가 거의 같고(최대 3.39e38, fp32는 3.40e38) 정밀도를 줄였습니다. fp16은 1 · 5 · 10으로 정밀도는 더 높지만 범위가 좁습니다(최대 65,504). 크기는 둘 다 fp32의 절반입니다.</span></div>
+    <div class="card term"><b>device</b><span>텐서가 사는 곳입니다(cpu, cuda, meta…). 연산의 입력은 같은 device에 있어야 합니다. <code>meta</code>는 shape과 dtype만 있고 메모리가 없는 가짜 device라, 큰 모델의 크기를 메모리 없이 셀 수 있습니다.</span></div>
+    <div class="card term"><b>autograd와 추론 모드</b><span>기본 상태에서는 입력 중 하나라도 <code>requires_grad=True</code>이면(<code>nn.Linear</code>의 가중치가 그렇습니다) 연산 기록(<code>grad_fn</code>)을 남깁니다. <code>torch.no_grad()</code>는 기록을 끄고, <code>torch.inference_mode()</code>는 PyTorch 문서에 따르면 버전 카운터와 view 추적까지 끕니다. 그 안에서 만든 텐서는 「추론 텐서」로 표시되며, 밖에서 <code>requires_grad=True</code>로 바꾸는 것은 막힙니다. 다른 텐서와 섞어 역전파에 쓰는 것은 이 PC에서 허용됐습니다(probe).</span></div>
+    <div class="card term"><b>CPU의 저정밀 연산</b><span>저정밀 dtype이 빠르려면 하드웨어 명령과 라이브러리 커널이 둘 다 있어야 합니다. 이 PC는 <code>avx512_bf16</code>은 있고 <code>avx512_fp16</code>은 없으며, torch의 oneDNN도 bf16만 지원한다고 답합니다(<code>results/e10_support.json</code>). E10과 같은 2048×2048에서 bf16은 oneDNN의 <code>brg_matmul:avx512_core_bf16</code>이 실행됐고, fp16은 oneDNN 실행 기록이 없이 torch의 기본 gemm(<code>cpublas_gemm_impl</code>)에서 표본이 잡혔습니다(E10b).</span></div>
+  </div>
+</section>
+
+<section id="view">
+  <div class="sec-h"><span class="sec-n">②</span><h2>view 그림: 같은 storage, 다른 읽기 규칙</h2></div>
+  <div class="card">
+    <div class="btns"><div class="seg" role="group" aria-label="연산">
+      <button data-op="orig" aria-pressed="true">x (3×4)</button><button data-op="t" aria-pressed="false">x.t()</button><button data-op="slice" aria-pressed="false">x[:, ::2]</button><button data-op="cont" aria-pressed="false">x.t().contiguous()</button>
+    </div></div>
+    <div class="scroll"><svg id="vsvg" viewBox="0 0 800 300" width="100%" role="img" aria-label="텐서 view와 storage"></svg></div>
+    <div class="readout" id="vread"></div>
+    <p class="cap">위: 텐서를 행렬로 본 모습. 아래: storage(1차원 메모리). 같은 색 번호가 같은 메모리 칸입니다. 마지막 버튼만 새 storage를 만듭니다.</p>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="sec-h"><span class="sec-n">③</span><h2>vLLM은 모델을 어떤 dtype · device · 모드로 올리나</h2></div>
+  <div class="card flow">
+    <div class="stepnote" aria-live="polite">
+      <div class="k" id="fk"></div><h3 id="ft"></h3><p id="fd"></p><div class="where" id="fw"></div>
+      <div class="btns"><button id="fprev">이전</button><button id="fnext" class="primary">다음</button><button id="ffirst">처음</button></div>
+    </div>
+    <pre id="fcode" aria-label="코드 발췌"></pre>
+  </div>
+  <p class="cap">코드 기준: vLLM <code>v0.29.1rc0-160-gba21bec851</code>, Apache-2.0.</p>
+</section>
+
+<section id="numbers">
+  <div class="sec-h"><span class="sec-n">④</span><h2>수치: 이 PC에서 잰 값</h2></div>
+  <div class="card">
+    <h3>E10. 2048×2048 행렬곱: fp32 · bf16 · fp16</h3>
+    <p class="cap">7회 중앙값, 스레드 16. 가로축은 로그 눈금입니다(값의 차이가 1만 배를 넘어서).</p>
+    <div class="scroll"><svg id="c10" viewBox="0 0 760 140" width="100%" role="img" aria-label="E10 GFLOP/s"></svg></div>
+    <div class="scroll"><table>
+      <thead><tr><th>dtype</th><th style="text-align:right">원소당</th><th style="text-align:right">시간</th><th style="text-align:right">GFLOP/s</th><th style="text-align:right">상대 오차 중앙값 (fp64 기준, 분모 하한 1e-3)</th></tr></thead>
+      <tbody id="t10"></tbody>
+    </table></div>
+    <p><b>bf16은 fp32보다 3.8배 빠르고, fp16은 bf16보다 약 1만 2천 배 느립니다.</b> 정밀도는 fp16(가수 10비트)이 bf16(7비트)보다 8배쯤 좋습니다. 상대 오차는 <code>|C − ref| / max(|ref|, 1e-3)</code>로 계산했습니다. fp16이 느린 이유는 실행 경로로 확인했습니다(⑤, E10b).</p>
+  </div>
+  <div class="card scroll">
+    <h3>E11. 4096×4096 fp32: view · 복사 · stride의 비용</h3>
+    <table>
+      <thead><tr><th>연산</th><th style="text-align:right">시간</th><th>무엇을 말하나</th></tr></thead>
+      <tbody id="t11"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h3>E12. 토큰 하나 크기(batch 1)의 MLP 호출 2,000번: 기록 켜기 · 끄기</h3>
+    <div class="scroll"><svg id="c12" viewBox="0 0 760 260" width="100%" role="img" aria-label="E12 호출당 시간"></svg></div>
+    <p class="cap">세 모드를 9라운드 동안 순서를 돌려 가며 번갈아 쟀습니다. 막대 = 중앙값, 가는 선 = 최소–최대.</p>
+    <p><b>작은 MLP에서는 기록을 끄면 12.7% 빨라졌고(14.32 → 12.50µs, 범위가 겹치지 않음), 큰 MLP에서는 차이가 없었습니다(세 모드 모두 613–647µs 안에서 겹침).</b> 큰 MLP는 호출마다 파라미터 33.6MB를 쓰는데, 시간이 그 읽기에 묶여 있을 가능성이 있습니다(⑤, 추정). <code>inference_mode</code>는 이 측정에서 <code>no_grad</code>와 구분되지 않았습니다.</p>
+  </div>
+  <div class="card scroll">
+    <h3>E13. Llama-2-7B 모양을 meta device에 만들기</h3>
+    <table>
+      <thead><tr><th>항목</th><th style="text-align:right">값</th></tr></thead>
+      <tbody id="t13"></tbody>
+    </table>
+    <p class="cap">파라미터 수는 직접 센 값이고, 바이트는 파라미터 수 × 원소 크기입니다(KV 캐시와 활성값은 빠져 있음. 16단계에서 다룹니다). 모양(vocab 32000, hidden 4096, 층 32, intermediate 11008)은 Llama-2-7B 공개 설정값을 기억으로 넣었고, 센 파라미터 수 6,738,415,616이 공개된 6.74B와 맞습니다. meta 만들기 시간은 첫 실행 1.60초, 다시 잰 값 0.27초로 흔들립니다.</p>
+  </div>
+</section>
+
+<section id="debug">
+  <div class="sec-h"><span class="sec-n">⑤</span><h2>문제 해결 과정</h2></div>
+  <div class="log">
+    <div class="row hot"><div class="t">실수</div><div><b>CPU 빌드를 깔려다 CUDA 빌드가 깔렸다(같은 버전의 CUDA 빌드 크기는 0-2 E4에서 6.97GB).</b> <code>--index-url …/whl/cpu --extra-index-url https://pypi.org/simple</code>로 설치했더니 <code>2.9.1+cu128</code>이 왔습니다. CPU 색인에도 <code>cp314</code> wheel이 있는데(목록으로 확인), uv가 PyPI 쪽 것을 골랐습니다. CPU 색인만 지정해 다시 깔아 venv가 6.7GB에서 893MB가 됐습니다(<code>du -sh</code>, 세션 기록. 결과 파일로는 남기지 않음). <b>재확인:</b> 짧은 도움말(<code>--help</code>)에는 없고 긴 도움말(<code>uv help pip install</code>, uv 0.12.22)에 있었습니다. 「<code>--extra-index-url</code>로 준 색인은 <code>--index-url</code>보다 <b>우선</b>한다」, 그리고 기본 전략 <code>first-index</code>는 패키지를 처음 찾은 색인에서만 고릅니다(<code>uv help pip install</code>). pip에 익숙하면 보조 색인이 뒤에 붙는다고 생각하기 쉽지만, uv에서는 PyPI가 먼저 검색돼 cu128 빌드가 선택된 것입니다. <span class="chip ok">재확인 2026-11-14</span></div></div>
+    <div class="row hot"><div class="t">의외</div><div><b>fp16 행렬곱 한 번이 46.5초였다.</b> 처음에는 측정 실수를 의심했습니다. CPU 플래그를 보니 <code>avx512_bf16</code>은 있고 <code>avx512_fp16</code>, <code>amx_fp16</code>은 없었고, torch도 oneDNN fp16 지원을 False로 답했습니다. <b>재확인(E10b, <code>stage2/e10b_fp16_path.py</code>):</b> perf는 막혀 있고(<code>perf_event_paranoid=4</code>) 실행 중인 프로세스에 붙는 것도 막혀 있어(<code>ptrace_scope=1</code>), E10과 같은 2048×2048 행렬곱을 <code>ONEDNN_VERBOSE=1</code>로 gdb의 자식으로 띄우고 fp16 곱셈 중에 4초 간격으로 세 번 멈췄습니다. ① oneDNN 실행 기록은 bf16에서 <code>brg_matmul:avx512_core_bf16, 2048x2048:2048x2048</code> 1줄, fp16에서 0줄이었습니다. ② 세 표본 모두 모든 스레드의 스택을 보니, gemm이 스택에 있는 스레드는 메인 스레드 하나였고(<code>cpublas::gemm(…c10::Half…)</code> → <code>cpublas_gemm_impl</code>), 나머지 47개(마지막 표본은 46개)는 위쪽 네 프레임에 futex · 조건변수 · 배리어 대기가 있었습니다. ③ 멈춘 명령부터 읽으면 <code>vpinsrw</code>(fp16 하나 읽기) → <code>vcvtph2ps</code>(float로 변환) → <code>vfmadd231ss</code>(스칼라 FMA, float 레지스터에 누적)가 반복됐습니다. 세 번의 표본이므로 「항상」이라고 말할 수는 없지만, 4 · 8 · 12초 세 시점에서 모두 같은 루프가 잡혔고 0.37 GFLOP/s(gdb 아래 46.0초)라는 속도와도 맞습니다. 벡터 명령도 다중 스레드도 쓰지 않는 기본 구현으로 보는 것이 가장 단순한 설명입니다. 누적이 끝까지 float로 유지되는지(중간에 fp16로 반올림하지 않는지)는 이 표본만으로는 말할 수 없습니다. <span class="chip ok">재확인 2026-11-14</span></div></div>
+    <div class="row"><div class="t">측정 방법</div><div><b>최대 상대 오차는 쓰지 않았다.</b> 출력이 0에 가까운 원소에서는 상대 오차가 수백이 됩니다(bf16 최대 244.8). 그래서 표에는 상대 오차의 중앙값을 적었습니다. 최대값과 평균 절대 오차는 <code>results/e10_dtype_matmul.json</code>에 있습니다.</div></div>
+    <div class="row hot"><div class="t">의외</div><div><b>E12에서 큰 MLP는 기록을 꺼도 빨라지지 않았다.</b> 처음 측정은 모드를 차례로(기본 → no_grad → inference_mode) 쟀고 1.4% 차이가 났습니다. 검토에서 측정 순서가 섞여 있다는 지적이 나와, 9라운드 동안 순서를 돌려 가며 다시 재니 세 모드의 범위가 겹쳐 차이가 없었습니다. 큰 MLP는 한 번 호출에 약 1,680만 FLOP을 하고 파라미터 33.6MB를 씁니다. 약 634µs면 27 GFLOP/s로, E10 fp32 행렬곱(1,163 GFLOP/s)보다 훨씬 낮습니다. 파라미터 읽기가 시간을 정할 가능성이 있지만(바이트당 0.5 FLOP), 메모리 트래픽을 재지 않았고 33.6MB 중 얼마가 캐시에서 오는지도 모릅니다. 6단계(roofline)에서 확인합니다. <span class="chip est">추정</span></div></div>
+    <div class="row ok"><div class="t">확인</div><div><b>전치 view는 복사가 아니다.</b> <code>x.t()</code>는 0.96µs, 같은 data_ptr, stride (1, 4096)였고, <code>contiguous()</code>만 18.4ms를 들여 새 메모리에 복사했습니다. 다만 전치 view 위에서 행 합을 구하면 2.2배 느렸습니다. 행렬곱은 전치 피연산자도 같은 속도였습니다. <b>재확인(E11b · E11c):</b> 4096×4096에서 프로파일러로 보면 <code>a.t() @ b</code>에는 <code>aten::mm</code>만 있고 <code>contiguous · clone · copy_</code>가 없었습니다(명시적으로 <code>.contiguous()</code>를 부르면 이 셋과 64MiB 할당이 생김). gdb로 MKL의 <code>sgemm_</code> 진입점에서 인자를 읽었습니다. 정사각이 아닌 모양(300×500 @ 500×700)을 써서 m · n · k · lda · ldb가 모양과 맞는지로 읽은 위치를 검증했습니다(x86-64 SysV, 32비트 정수 BLAS). <code>a @ b</code>는 transa=N · transb=N, <code>a.t() @ b</code>는 <b>transb=T</b>(ldb=300, 원래 저장의 행 길이), <code>a @ b.t()</code>는 <b>transa=T</b>였습니다. 즉 torch 쪽(ATen)에서는 복사 없이 전치를 BLAS 플래그로 넘깁니다. MKL 내부에서 블록 단위로 다시 포장(packing)하는지는 이 실험으로 알 수 없습니다. 플래그 자리가 뒤바뀐 것은 Fortran BLAS가 열 우선이라 torch가 Cᵀ = Bᵀ·Aᵀ로 부르기 때문입니다(m=700, n=300). <span class="chip ok">재확인 2026-11-14</span></div></div>
+  </div>
+</section>
+
+<section id="qa">
+  <div class="sec-h"><span class="sec-n">⑥</span><h2>면접 Q&amp;A</h2></div>
+  <div class="btns"><button id="qaopen">모두 펼치기</button><button id="qaclose">모두 접기</button></div>
+  <div style="display:grid;gap:10px" id="qalist"></div>
+</section>
+
+<section id="try">
+  <div class="sec-h"><span class="sec-n">⑦</span><h2>직접 해보기</h2></div>
+  <div class="card">
+    <pre>VIRTUAL_ENV=.venvs/lab uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.9.1
+.venvs/lab/bin/python stage2/e10_dtype_matmul.py     # fp16 때문에 약 6분
+.venvs/lab/bin/python stage2/e10_support.py
+.venvs/lab/bin/python stage2/e11_views_strides.py
+.venvs/lab/bin/python stage2/e12_grad_modes.py
+.venvs/lab/bin/python stage2/e13_meta_device.py</pre>
+    <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li>E10에서 행렬 크기를 256, 512, 1024로 줄이며 bf16/fp32 속도 비가 어떻게 변하는지 보세요. 작은 행렬에서도 3.8배일까요?</li>
+      <li><code>torch.randn(4096,4096)[:, ::2]</code>는 contiguous일까요? 그 위의 행 합은 E11의 두 경우 중 어디에 가까울까요?</li>
+      <li>E13에 KV 캐시 크기(2 × 층 32 × hidden 4096 × 토큰 수 × 2바이트)를 더해, 4,096 토큰 요청 하나가 몇 GiB를 더 쓰는지 계산해 보세요.</li>
+      <li>fp16으로 65,505, 65,519, 65,520을 만들면 각각 무엇이 되나요? (이 PC: 65,504 · 65,504 · inf.) 반올림과 넘침이 어떻게 다른지, bf16은 어디서 넘치는지(3.4e38 → inf) 설명해 보세요.</li>
+    </ol>
+  </div>
+  <p class="cap">다음: 3단계 GPT-2를 처음부터 구현(생성 루프 · 샘플링). 여기서 다룬 dtype과 <code>inference_mode</code>를 그대로 씁니다.</p>
+</section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function txt(p,x,y,s,a){const t=el('text',Object.assign({x,y},a||{}),p);t.textContent=s;return t}
+const tip=document.getElementById('tip');
+function hover(node,label){node.addEventListener('pointermove',e=>{tip.hidden=false;tip.textContent=label;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'});node.addEventListener('pointerleave',()=>tip.hidden=true)}
+const R={ // results/e10..e13 (2026-11-14)
+ e10:[['float32',4,0.014772350899875164,1162.9746206573784,2.4962137151541254e-07],['bfloat16',2,0.0038639530539512634,4446.189936607002,0.0028654444921535818],['float16',2,46.48997464776039,0.36953922462135874,0.0003580623111728568]],
+ e11:{view:9.601935744285583e-07,copy:0.018376723863184452,rs:0.00012625008821487427,rst:0.0002770600840449333,mm:0.10344733018428087,mmt:0.10003532655537128},
+ e12:[['large','default',635.04,623.87,646.1],['large','no_grad',634.27,613.56,641.76],['large','inference_mode',632.44,628.57,646.52],['small','default',14.32,14.05,14.66],['small','no_grad',12.5,12.32,12.94],['small','inference_mode',12.47,12.21,13.64]],
+ e13:{params:6738415616,fp32:25.102554321289062,bf16:12.551277160644531,int8:6.275638580322266,int4:3.137819290161133,meta:0.26965659763664007,one:0.419692893512547,rss0:220.6171875,rss1:289.59765625,rss2:1062.265625}
+};
+
+/* ② view explorer */
+const ROWS=3,COLS=4;let op='orig';
+const OPS={orig:{shape:[3,4],stride:[4,1],off:0,newst:false,label:'x'},t:{shape:[4,3],stride:[1,4],off:0,newst:false,label:'x.t()'},slice:{shape:[3,2],stride:[4,2],off:0,newst:false,label:'x[:, ::2]'},cont:{shape:[4,3],stride:[3,1],off:0,newst:true,label:'x.t().contiguous()'}};
+function drawView(){
+  const s=document.getElementById('vsvg');s.innerHTML='';const o=OPS[op],line=css('--line'),paper=css('--paper'),cols=[css('--s1'),css('--s2'),css('--s3'),css('--s4')];
+  const vals=[];for(let i=0;i<o.shape[0];i++){const r=[];for(let j=0;j<o.shape[1];j++){let idx;if(o.newst){idx=j*4+i}else idx=o.off+i*o.stride[0]+j*o.stride[1];r.push(idx)}vals.push(r)}
+  txt(s,20,18,o.label+'  ·  shape ('+o.shape.join(', ')+')',{class:'lab','font-weight':'700'});
+  vals.forEach((r,i)=>r.forEach((v,j)=>{const x=20+j*44,y=28+i*38;el('rect',{x,y,width:40,height:34,rx:4,fill:paper,stroke:cols[Math.floor(v/4)],'stroke-width':2},s);txt(s,x+20,y+22,v,{'text-anchor':'middle',class:'lab'})}));
+  const sy=210;txt(s,240,sy-60,o.newst?'새 storage (12칸, 복사됨)':'원래 storage (12칸, 그대로)',{class:'lab','font-weight':'700'});
+  const used=new Set();vals.flat().forEach(v=>used.add(v));
+  const order=o.newst?vals.flat():[...Array(12).keys()];
+  order.forEach((v,k)=>{const x=240+k*44,y=sy-48;el('rect',{x,y,width:40,height:34,rx:4,fill:used.has(v)||o.newst?paper:css('--bg'),stroke:cols[Math.floor(v/4)],'stroke-width':used.has(v)||o.newst?2:1,opacity:used.has(v)||o.newst?1:0.4},s);txt(s,x+20,y+22,v,{'text-anchor':'middle',class:'lab'});txt(s,x+20,y+50,k,{'text-anchor':'middle'})});
+  txt(s,240,sy+22,'↑ storage 칸 번호',{});
+  if(!o.newst){const seq=vals.flat();seq.slice(0,-1).forEach((v,k)=>{const x1=240+v*44+20,x2=240+seq[k+1]*44+20;el('path',{d:`M${x1},${sy+40} Q${(x1+x2)/2},${sy+40+Math.min(60,Math.abs(x2-x1)/3+10)} ${x2},${sy+40}`,fill:'none',stroke:css('--accent'),'stroke-width':1,opacity:0.6},s)});txt(s,240,sy+90,'곡선 = 텐서를 행 우선으로 읽을 때 storage에서 밟는 순서',{})}
+  const contiguous=o.newst||op==='orig';
+  document.getElementById('vread').innerHTML=`<span>stride <b>(${o.stride.join(', ')})</b></span><span>is_contiguous <b>${contiguous}</b></span><span>storage <b>${o.newst?'새로 할당':'원본 공유'}</b></span>`;
+}
+document.querySelectorAll('[data-op]').forEach(b=>b.addEventListener('click',()=>{op=b.dataset.op;document.querySelectorAll('[data-op]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawView()}));
+
+/* ③ steps */
+const S=[
+ {k:'1/5 · dtype 고르기',t:'--dtype auto: fp32 모델은 내려서 쓴다',d:'먼저 플랫폼 지원 목록에서 그 모델 종류에 맞지 않는 dtype을 거릅니다. 선호 dtype은 남은 목록의 첫 번째이고, 임베딩 같은 pooling 모델은 fp16이 있으면 fp16을 고릅니다. 모델 설정이 float32이면 이 선호 dtype으로 내려 씁니다. 학습은 fp32로 했어도 추론은 16비트로 하는 것이 기본이라는 뜻입니다.',w:'vllm/config/model.py:2277 _resolve_auto_dtype · :2283–2292 (거르기 · pooling 예외) · :2294–2296 (fp32 내리기)',c:'    # Downcast for float32 models\n    if config_dtype == torch.float32:\n        config_dtype = preferred_dtype'},
+ {k:'2/5 · CPU에서의 선호',t:'x86 CPU의 지원 목록은 bf16이 먼저',d:'CPU 플랫폼의 지원 dtype은 [bf16, fp16, fp32] 순서입니다. 그래서 pooling이 아닌 일반 생성 모델이 fp32 설정이면 CPU에서 bf16으로 올라갑니다. 주석은 x86이 bf16과 fp16을 모두 기본 지원한다고 적지만, 이 PC(Zen 5)는 fp16 행렬곱 하드웨어가 없어 E10에서 1만 2천 배 느렸습니다.',w:'vllm/platforms/cpu.py:107 supported_dtypes · :126–127',c:'        # x86/aarch64 CPU has supported both bf16 and fp16 natively.\n        return [torch.bfloat16, torch.float16, torch.float32]'},
+ {k:'3/5 · 기본 dtype과 device',t:'모델을 만들 때 dtype과 device를 한 번에 정한다',d:'모델 생성 코드를 set_default_torch_dtype와 with target_device로 감쌉니다. 그 안에서 만드는 모든 nn.Linear의 파라미터가 처음부터 그 dtype · device로 생깁니다. fp32로 만들고 나서 변환하는 낭비가 없습니다.',w:'vllm/model_executor/model_loader/base_loader.py:66–67 · vllm/utils/torch_utils.py:170',c:'        with set_default_torch_dtype(model_config.dtype):\n            with target_device:\n                model = self.create_model('},
+ {k:'4/5 · meta device',t:'메모리 없이 모양만 먼저 만든다',d:'일부 로더는 모델을 meta device에 먼저 만들고, 실제 가중치를 넣을 때 메모리를 잡습니다. E13에서 70억 파라미터 모델을 1.6초 만에, 메모리 없이 만든 것과 같은 방법입니다.',w:'vllm/model_executor/model_loader/weight_cache/ipc_loader.py:181–182',c:'        with set_default_torch_dtype(model_config.dtype):\n            with torch.device("meta"):\n                model = initialize_model('},
+ {k:'5/5 · 추론 모드',t:'실행은 inference_mode 안에서',d:'모델 러너의 execute_model은 @torch.inference_mode()로 감싸져 있어, 실행 중에 만드는 텐서에 autograd 기록이 남지 않습니다. E12에서 작은 MLP는 기록을 끄면 12.7% 빨라졌고, 큰 MLP는 차이가 없었습니다.',w:'vllm/v1/worker/gpu_model_runner.py:4186–4187',c:'    @torch.inference_mode()\n    def execute_model('}
+];
+let fi=0;const fk=document.getElementById('fk'),ft=document.getElementById('ft'),fd=document.getElementById('fd'),fw=document.getElementById('fw');
+function drawFlow(){const s=S[fi];fk.textContent=s.k;ft.textContent=s.t;fd.textContent=s.d;fw.textContent=s.w;document.getElementById('fcode').textContent=s.c}
+document.getElementById('fnext').onclick=()=>{fi=Math.min(S.length-1,fi+1);drawFlow()};
+document.getElementById('fprev').onclick=()=>{fi=Math.max(0,fi-1);drawFlow()};
+document.getElementById('ffirst').onclick=()=>{fi=0;drawFlow()};
+
+/* ④ */
+function c10(){const s=document.getElementById('c10');s.innerHTML='';const X0=150,X1=690,lo=-1,hi=4,sc=v=>X0+(Math.log10(v)-lo)/(hi-lo)*(X1-X0),line=css('--line');
+  [0.1,1,10,100,1000,10000].forEach(v=>{el('line',{x1:sc(v),x2:sc(v),y1:6,y2:112,stroke:line,'stroke-width':0.7},s);txt(s,sc(v),128,v>=1000?(v/1000)+'k':v,{'text-anchor':'middle'})});
+  const cols={float32:css('--s3'),bfloat16:css('--s1'),float16:css('--hot')};
+  R.e10.forEach(([n,b,t,g],i)=>{const y=24+i*36;txt(s,X0-10,y+5,n,{'text-anchor':'end',class:'lab'});const r=el('rect',{x:X0,y:y-11,width:Math.max(3,sc(g)-X0),height:22,rx:4,fill:cols[n]},s);hover(r,`${n}: ${g.toFixed(g<1?2:0)} GFLOP/s, ${t<1?(t*1e3).toFixed(2)+' ms':t.toFixed(1)+' s'}`);txt(s,Math.max(sc(g),X0+3)+8,y+5,(g<1?g.toFixed(2):Math.round(g).toLocaleString())+' GFLOP/s',{class:'lab'})});}
+function c12(){const s=document.getElementById('c12');s.innerHTML='';const line=css('--line');const cols={default:css('--muted'),no_grad:css('--s3'),inference_mode:css('--s1')};
+  [['large','큰 MLP 1024→4096→1024 (가중치 33.6MB)',700,10],['small','작은 MLP 64→256→64 (가중치 0.13MB)',16,140]].forEach(([sz,title,mx,y0])=>{
+    const X0=200,X1=680,sc=v=>X0+v/mx*(X1-X0);txt(s,20,y0+8,title,{class:'lab','font-weight':'700'});
+    R.e12.filter(r=>r[0]===sz).forEach(([_,m,v,lo,hi],i)=>{const y=y0+30+i*30;txt(s,X0-10,y+5,m,{'text-anchor':'end',class:'lab'});const r=el('rect',{x:X0,y:y-10,width:sc(v)-X0,height:20,rx:4,fill:cols[m]},s);el('line',{x1:sc(lo),x2:sc(hi),y1:y,y2:y,stroke:css('--ink'),'stroke-width':1.5},s);hover(r,`${sz} · ${m}: 중앙 ${v} µs (최소 ${lo}, 최대 ${hi})`);txt(s,sc(hi)+8,y+5,v.toFixed(2)+' µs',{class:'lab'})});});}
+function tables(){
+  document.getElementById('t10').innerHTML=R.e10.map(([n,b,t,g,e])=>`<tr><td>${n}</td><td class="num">${b} B</td><td class="num">${t<1?(t*1e3).toFixed(2)+' ms':t.toFixed(1)+' s'}</td><td class="num">${g<1?g.toFixed(2):Math.round(g).toLocaleString()}</td><td class="num">${e.toExponential(1)}</td></tr>`).join('');
+  const e=R.e11;document.getElementById('t11').innerHTML=[['x.t() (view 만들기)',(e.view*1e6).toFixed(2)+' µs','같은 data_ptr, stride (1, 4096), 복사 없음'],['x.t().contiguous()',(e.copy*1e3).toFixed(1)+' ms','64MiB 새로 할당 · 복사'],['x.sum(dim=1) · 원본',(e.rs*1e3).toFixed(3)+' ms','연속 메모리를 따라 읽음'],['x.t().sum(dim=1) · 전치 view',(e.rst*1e3).toFixed(3)+' ms','같은 결과 크기, 2.2배 느림'],['x @ x',(e.mm*1e3).toFixed(1)+' ms','기준'],['x @ x.t()',(e.mmt*1e3).toFixed(1)+' ms','전치 피연산자도 같은 속도']].map(r=>`<tr><td><code>${r[0]}</code></td><td class="num">${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+  const m=R.e13;document.getElementById('t13').innerHTML=[['파라미터 수',m.params.toLocaleString()+' (6.74B)'],['fp32',m.fp32.toFixed(2)+' GiB'],['bf16 / fp16',m.bf16.toFixed(2)+' GiB'],['int8',m.int8.toFixed(2)+' GiB'],['int4',m.int4.toFixed(2)+' GiB'],['meta device에 전체 만들기',m.meta.toFixed(2)+' s · 프로세스 RSS +'+(m.rss1-m.rss0).toFixed(0)+' MiB (파라미터 데이터 없음, 객체와 메타데이터만)'],['CPU에 층 1개만 실제로 만들기',m.one.toFixed(2)+' s · RSS +'+(m.rss2-m.rss1).toFixed(0)+' MiB (2.02억 파라미터 × 4B = 772 MiB)']].map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td></tr>`).join('');
+}
+const QA=[
+ ['bf16과 fp16 중 무엇을 쓰나?','범위가 필요하면 bf16, 정밀도가 필요하면 fp16입니다. bf16은 지수 8비트로 fp32와 범위가 거의 같아(최대 3.39e38) fp16(최대 65,504)보다 훨씬 늦게 넘칩니다. 넘치지 않는 것은 아닙니다. 정밀도는 fp16이 더 좋습니다(E10 상대 오차 3.6e-4 vs 2.9e-3). 하드웨어도 봐야 합니다. 이 PC의 CPU에서는 fp16 행렬곱이 bf16보다 1만 2천 배 느렸습니다(oneDNN을 거치지 않았고, gdb 표본에서는 torch 기본 gemm이 스레드 하나로 스칼라 연산을 하고 있었습니다).','E10 · E10b · e10_support · vllm/platforms/cpu.py:126–127'],
+ ['transpose는 비싼가?','view만 만들면 거의 공짜입니다(0.96µs, 복사 없음). 비용은 그 view를 읽는 쪽에서 납니다. 전치 view의 행 합은 2.2배 느렸고, contiguous()로 복사하면 64MiB에 18.4ms가 들었습니다. 행렬곱은 전치 피연산자도 같은 속도였는데, BLAS가 전치를 처리하기 때문으로 보지만 실행 경로는 확인하지 않았습니다.','E11'],
+ ['inference_mode와 no_grad의 차이는?','둘 다 autograd 기록을 끕니다. inference_mode는 문서상 버전 카운터와 view 추적까지 꺼서 더 가볍습니다. 그 안에서 만든 텐서는 밖에서 requires_grad를 켤 수 없습니다. 다른 텐서와 섞어 역전파에 쓰는 것은 허용됐습니다. 이 PC의 측정에서는 둘의 속도 차이가 보이지 않았고, 기록을 끄는 것 자체가 작은 MLP에서 12.7%, 큰 MLP에서 0%였습니다.','E12 · gpu_model_runner.py:4186'],
+ ['7B 모델은 메모리가 얼마나 필요한가?','가중치만 bf16으로 12.55GiB(6.74B × 2바이트)입니다. 여기에 KV 캐시와 활성값이 더해집니다. meta device에 모델을 만들면 파라미터 데이터를 잡지 않고 파라미터 수를 정확히 셀 수 있습니다(이 PC에서 프로세스 메모리는 69MiB만 늘었습니다).','E13'],
+ ['batch 1 추론이 왜 하드웨어 최고 속도를 못 내나?','토큰 하나를 처리할 때 계산은 적고 가중치는 전부 써야 해서입니다. 큰 MLP 한 번 호출이 약 27 GFLOP/s였는데, 같은 CPU의 fp32 행렬곱은 1,163 GFLOP/s였습니다. 바이트당 계산이 0.5 FLOP뿐이라 가중치를 가져오는 속도가 상한일 가능성이 큽니다. 메모리 트래픽은 재지 않았고, 6단계에서 확인합니다.','E12 · E10'],
+ ['vLLM은 모델을 어떻게 메모리 낭비 없이 올리나?','모델을 만들기 전에 기본 dtype과 device를 정해 두고(set_default_torch_dtype, with target_device), 일부 로더는 meta device에 모양만 만든 뒤 가중치를 채웁니다. fp32로 한 번 만들었다가 변환하는 중간 메모리가 생기지 않습니다.','base_loader.py:66–67 · ipc_loader.py:181–182']
+];
+document.getElementById('qalist').innerHTML=QA.map(q=>`<details><summary>${q[0]}</summary><div class="ans"><p>${q[1]}</p><p class="basis">근거: ${q[2]}</p></div></details>`).join('');
+document.getElementById('qaopen').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=true);
+document.getElementById('qaclose').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=false);
+function all(){drawView();drawFlow();c10();c12();tables()}
+all();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+new MutationObserver(all).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>

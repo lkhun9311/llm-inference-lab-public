@@ -1,0 +1,283 @@
+<title>LLM 추론 14단계 · 벤치마크</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a lab notebook — one reading column, wide figures that break out of it, sticky section rail on top */
+:root{
+  --bg:#f5f6f3; --paper:#ffffff; --ink:#18212b; --muted:#5b6672; --line:#d9ded8;
+  --accent:#0b6e6e; --accent-soft:#dcefed; --hot:#b4442c; --hot-soft:#f7e3dd; --warn:#8a6100;
+  --s1:#0b6e6e; --s2:#b4442c; --s3:#4c5fb0; --s4:#7a8a3a;
+  --code-bg:#eef1ec;
+  --f-body:"IBM Plex Sans KR",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7;padding-inline:16px;padding-block:0 64px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:40px}
+header.hero{padding-top:36px;display:grid;gap:12px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0;text-wrap:balance}
+h3{font-size:16.5px;margin:0}
+p{margin:0;max-width:66ch}
+.lede{font-size:17px;color:var(--muted)}
+nav.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding-block:8px;margin-inline:-16px;padding-inline:16px}
+nav.rail a{font-size:13.5px;white-space:nowrap;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px}
+nav.rail a:hover,nav.rail a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+section{display:grid;gap:16px;scroll-margin-top:56px}
+.sec-h{display:flex;gap:12px;align-items:baseline}
+.sec-n{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-weight:600}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.term{display:grid;gap:4px}
+.term b{font-size:15px}
+.term span{color:var(--muted);font-size:14px}
+code,kbd{font-family:var(--f-mono);font-size:.88em;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--f-mono);font-size:13px;line-height:1.6;background:var(--code-bg);border-radius:8px;padding:14px;margin:0;overflow-x:auto}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.cap{font-size:13px;color:var(--muted)}
+.chip{font-family:var(--f-mono);font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.chip.real{color:var(--accent)} .chip.est{color:var(--warn)} .chip.src{color:var(--muted)} .chip.ok{color:var(--accent)}
+.scroll{overflow-x:auto}
+.scroll table{min-width:560px}
+svg text{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+svg .lab{fill:var(--ink);font-family:var(--f-body);font-size:12.5px}
+.readout{font-family:var(--f-mono);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+@media (max-width:720px){.flow{grid-template-columns:1fr}}
+.stepnote{display:grid;gap:8px;align-content:start}
+.stepnote .k{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.stepnote .where{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);word-break:break-all}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500}
+td.num{text-align:right;font-family:var(--f-mono)}
+td.zero{color:var(--accent);font-weight:600}
+.log{display:grid;gap:12px}
+.log .row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;border-left:3px solid var(--line);padding-left:12px}
+.log .row.hot{border-left-color:var(--hot)}
+.log .row.ok{border-left-color:var(--accent)}
+.log .t{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:3px}
+@media (max-width:520px){.log .row{grid-template-columns:1fr;gap:2px}}
+details{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details summary{cursor:pointer;font-weight:600;list-style:none}
+details summary::before{content:"Q ";font-family:var(--f-mono);color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .ans{display:grid;gap:8px}
+details .basis{font-size:13.5px;color:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-family:var(--f-mono);font-size:12px;padding:5px 8px;border-radius:6px;z-index:20;transform:translate(10px,-120%)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">LLM 추론 학습 · 14단계 · 벤치마크 (CPU)</div>
+  <h1>숫자를 믿기 전에, 그 숫자를 만든 조건부터 쟀다</h1>
+  <p class="lede">같은 PC, 같은 모델(Qwen2.5-0.5B), 같은 요청 세트로 vLLM과 SGLang을 비교했습니다. 측정이 맞는지부터 세 번 확인했습니다. E29에서는 CPU를 <b>몇 개 쓰게 하느냐</b>보다 <b>스레드를 몇 개 띄우느냐</b>가 TPOT를 39% 바꿨습니다. E30에서는 같은 CPU 8코어에서 vLLM이 SGLang보다 c=1 TPOT가 낮고 c=32 처리량이 2.7배였습니다. E31에서는 세 가지 측정 도구가 TTFT·TPOT에서 모두 일치했지만, 스트림 이벤트를 토큰으로 세는 방식은 도구마다 달랐습니다.</p>
+  <div class="readout"><span>이전 <b><a href="stage13.html" style="color:var(--accent)">13단계 vLLM 서빙</a></b></span><span>vLLM <b>0.27.1 CPU</b> · SGLang <b>0.5.23-xeon</b></span><span>코드 <b>llm-inference-lab · stage14/</b></span></div>
+</header>
+
+<nav class="rail" aria-label="절 이동">
+  <a href="#concept">① 개념</a><a href="#setup">② 실험 구성</a><a href="#flow">③ 엔진 코드</a><a href="#numbers">④ 수치</a><a href="#debug">⑤ 문제 해결</a><a href="#qa">⑥ 면접 Q&amp;A</a><a href="#try">⑦ 직접 해보기</a>
+</nav>
+
+<section id="concept">
+  <div class="sec-h"><span class="sec-n">①</span><h2>기초와 개념</h2></div>
+  <div class="grid2">
+    <div class="card term"><b>TTFT · TPOT · ITL</b><span>TTFT는 요청을 보내고 첫 토큰이 오기까지, TPOT는 그 뒤 토큰 하나당 평균 시간입니다: (지연 − TTFT) / (출력 토큰 − 1). ITL은 연속한 두 토큰 사이의 간격 하나하나이고, 128토큰 출력이면 간격이 127개입니다. 이 페이지의 통계는 모두 도구의 요약값이 아니라 요청별 배열에서 같은 식으로 다시 계산했습니다.</span></div>
+    <div class="card term"><b>동시성 c (closed loop)</b><span>항상 c개 요청이 진행 중이도록, 하나가 끝나면 다음을 보냅니다. c가 커지면 한 번의 decode 스텝에 여러 요청이 묶여 처리량은 늘고, 요청마다의 TPOT는 늘어납니다. 측정점마다 같은 200개 요청(입력 512토큰, 출력 128토큰 고정)을 보냅니다.</span></div>
+    <div class="card term"><b>CPU 상한 두 가지</b><span><code>--cpuset-cpus</code>는 프로세스가 쓸 수 있는 CPU 번호를 정하고, <code>sched_getaffinity</code>로 보입니다. <code>--cpus</code>는 시간 할당량(cgroup quota)이라 번호 목록에는 보이지 않습니다. 할당량을 넘게 일하면 커널이 그 주기의 남은 시간 동안 멈춰 세웁니다(throttling).</span></div>
+    <div class="card term"><b>OpenMP 스레드 바인딩</b><span>CPU 추론 엔진은 행렬곱을 OpenMP 스레드로 나눕니다. vLLM은 <code>VLLM_CPU_OMP_THREADS_BIND=auto</code>면 허용된 CPU 목록에서 물리 코어당 논리 CPU 하나를 골라 스레드를 하나씩 붙이고, 하나는 예약해 둡니다. 스레드 수가 실제로 받을 수 있는 CPU 시간보다 많으면 서로 기다립니다.</span></div>
+    <div class="card term"><b>같은 요청 세트로 비교</b><span>2만 행짜리 요청 목록(manifest, sha256 고정)에서 측정점마다 겹치지 않는 구간을 잘라 씁니다. 재시도해도 같은 구간입니다. 두 엔진, 세 도구가 정확히 같은 요청을 받으므로, 차이는 요청이 아니라 엔진과 도구에서 나옵니다. 다만 도구가 요청을 보낸 순서까지 같다고는 확인하지 못해, 비교는 통계량끼리 합니다.</span></div>
+    <div class="card term"><b>오염 감지</b><span>이 PC에서는 다른 프로젝트도 돕니다. 측정 중에 서버와 클라이언트 CPU 영역의 사용량을 0.5초마다 읽어, 우리 컨테이너가 아닌 CPU 사용(foreign CPU)의 요청 구간 평균이 0.6을 넘으면(E29는 서버 지표 구간 평균) 그 측정을 버리고 같은 요청 구간으로 다시 잽니다(최대 3번). 측정 전에는 PC가 60초 동안 조용해질 때까지 기다립니다.</span></div>
+  </div>
+</section>
+
+<section id="setup">
+  <div class="sec-h"><span class="sec-n">②</span><h2>실험 구성: 고정한 것과 다른 것</h2></div>
+  <div class="card">
+    <div class="scroll"><table>
+      <thead><tr><th>항목</th><th>vLLM 0.27.1 CPU</th><th>SGLang 0.5.23-xeon</th></tr></thead>
+      <tbody>
+        <tr><td>CPU</td><td colspan="2">Ryzen 9950X(AVX-512, AMX 없음). 서버는 코어 8–15(같은 CCD), 측정 도구는 코어 0–3. 둘 다 CPU 가중치 29(기본 100)</td></tr>
+        <tr><td>OpenMP 스레드</td><td>7개 (8–14, 15는 예약)</td><td>8개 (8–15)</td></tr>
+        <tr><td>KV 용량</td><td>174,720 토큰 (2 GiB)</td><td>65,536 토큰 (고정)</td></tr>
+        <tr><td>Attention</td><td>CPU 백엔드 기본</td><td><code>torch_native</code></td></tr>
+        <tr><td>prefix 캐시</td><td>끔</td><td>끔 (radix cache off)</td></tr>
+        <tr><td>동시 요청 상한</td><td colspan="2">32 (두 엔진 모두)</td></tr>
+        <tr><td>요청</td><td colspan="2">입력 512 · 출력 128토큰 고정(EOS 무시), temperature 0, 측정점마다 200개, 워밍업 c개 별도</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>같은 CPU 8코어를 줬지만 두 엔진의 설정은 완전히 같지 않습니다.</b> SGLang은 KV 풀을 시작할 때마다 남은 메모리로 다르게 잡아서, 실행 사이 비교가 되도록 65,536토큰으로 고정했습니다. 이 페이지의 엔진 비교는 「이 설정에서 이 모델로」의 결과입니다. 엔진의 일반적인 우열로 읽으면 안 됩니다.</p>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="sec-h"><span class="sec-n">③</span><h2>엔진과 도구 코드에서 본 이 단계</h2></div>
+  <div class="card flow">
+    <div class="stepnote" aria-live="polite">
+      <div class="k" id="fk"></div><h3 id="ft"></h3><p id="fd"></p><div class="where" id="fw"></div>
+      <div class="btns"><button id="fprev">이전</button><button id="fnext" class="primary">다음</button><button id="ffirst">처음</button></div>
+    </div>
+    <pre id="fcode" aria-label="코드 발췌"></pre>
+  </div>
+  <p class="cap">vLLM 인용은 실행한 이미지(digest 0314b8a7) 안의 코드, SGLang 인용은 실행한 이미지(digest f22c18d1) 안의 코드입니다.</p>
+</section>
+
+<section id="numbers">
+  <div class="sec-h"><span class="sec-n">④</span><h2>수치: 이 PC에서 잰 값</h2></div>
+  <div class="card">
+    <h3>E29. 같은 「CPU 4개」, 다른 스레드 수 (vLLM)</h3>
+    <div class="scroll"><svg id="c29" viewBox="0 0 760 210" width="100%" role="img" aria-label="E29 배치별 TPOT"></svg></div>
+    <div class="scroll"><table>
+      <thead><tr><th>배치</th><th>설정</th><th style="text-align:right">TPOT p50, c=1</th><th style="text-align:right">TPOT p50, c=4</th><th style="text-align:right">처리량, c=4</th><th style="text-align:right">throttle된 주기</th></tr></thead>
+      <tbody id="t29"></tbody>
+    </table></div>
+    <p><b>A와 C는 같은 할당량(<code>--cpus 4</code>)인데, 스레드를 7개에서 4개로 줄이자 TPOT가 39% 줄었습니다.</b> vLLM은 스레드 수를 cpuset(8개 CPU)에서 정하고 할당량은 보지 않습니다. 그래서 A는 4개 분량의 시간에 7개 스레드를 돌렸고, 100주기 중 거의 모든 주기가 throttle됐습니다. C에서 B로 가며 할당량을 없애고 cpuset을 5개로 좁히자 21%가 더 줄었습니다. 반복 3회의 차이는 1% 안이었습니다. 18개 측정점 중 C의 c=4 rep1은 다른 작업의 부하로 3번 모두 버려져 17개입니다. throttle 비율은 <code>nr_throttled / nr_periods</code>입니다. <code>throttled_usec</code>는 CPU별 합이라 벽시계보다 커서 쓰지 않았습니다.</p>
+  </div>
+  <div class="card">
+    <h3>E30. 동시성 1 → 32: vLLM vs SGLang</h3>
+    <div class="scroll"><svg id="c30a" viewBox="0 0 760 230" width="100%" role="img" aria-label="E30 동시성별 TPOT"></svg></div>
+    <div class="scroll"><svg id="c30b" viewBox="0 0 760 230" width="100%" role="img" aria-label="E30 동시성별 처리량"></svg></div>
+    <div class="scroll"><table>
+      <thead><tr><th style="text-align:right">c</th><th style="text-align:right">vLLM TTFT p50</th><th style="text-align:right">TPOT p50</th><th style="text-align:right">tok/s</th><th style="text-align:right">SGLang TTFT p50</th><th style="text-align:right">TPOT p50</th><th style="text-align:right">tok/s</th></tr></thead>
+      <tbody id="t30"></tbody>
+    </table></div>
+    <p><b>c=1부터 vLLM의 TPOT가 낮고, c가 커질수록 차이가 벌어져 c=32에서 처리량이 약 2.7배였습니다.</b> 36개 측정점 중 34개는 첫 시도에 통과했고, 2개(vLLM c=2 rep1, SGLang c=1 rep2)는 다른 작업의 부하로 두 번 버린 뒤 같은 요청 구간으로 세 번째에 통과했습니다. 서버 카운터는 모든 점에서 요청 200개 · 입력 102,400 · 출력 25,600토큰과 정확히 맞았으며, prefix 캐시 적중과 선점은 0이었습니다. 처리량과 오염 판정은 클라이언트가 잰 요청 구간(첫 전송부터 마지막 응답까지)으로 했습니다. 반복 3회의 TPOT 차이는 vLLM 3.3% 이내, SGLang 최대 6.1%(c=2)입니다. 판정 구간을 고치기 전의 첫 실행과 비교하면 모든 칸의 중앙값이 2% 안에서 같았습니다. 원인은 나눠 재지 않았습니다. 스레드 수(7 vs 8), attention 구현(<code>torch_native</code>), 스케줄러 오버헤드가 후보입니다. <span class="chip est">원인은 미측정</span></p>
+  </div>
+  <div class="card">
+    <h3>E31. 세 도구가 같은 요청을 재면 같은 숫자가 나오나</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>엔진 · c</th><th style="text-align:right">vllm bench</th><th style="text-align:right">SGLang 도구</th><th style="text-align:right">직접 만든 타이머</th></tr></thead>
+      <tbody id="t31"></tbody>
+    </table></div>
+    <p class="cap">칸마다 TTFT p50 / TPOT p50(ms), 반복의 중앙값. (n)은 반복 수. 빈 텍스트 이벤트 수는 타이머가 센 값, 합쳐진 간격은 SGLang 도구에서 127개보다 모자란 간격 수입니다.</p>
+    <p><b>TTFT와 TPOT는 24개 비교 행이 모두 허용 범위(TTFT 5% 또는 3 ms, TPOT 5% 또는 1 ms) 안에서 일치했습니다.</b> 가장 큰 차이는 TTFT 3.3%, TPOT 3.7%였습니다. 도구 사이의 차이는 토큰을 세는 방식에서 나왔습니다. 두 엔진 모두 텍스트가 빈 토큰 이벤트를 가끔 보냅니다. 서버의 토큰 수(128)와 「텍스트 있는 이벤트 + 빈 이벤트」의 합이 정확히 같아서, 빈 이벤트도 토큰입니다. vllm bench와 타이머는 이것을 토큰으로 세고, SGLang 도구는 건너뛰어 두 간격을 하나로 합칩니다. 빈 토큰이 중간에 있으면 두 간격의 합이 남아 TPOT는 그대로지만, 첫 토큰이 비면 TTFT가 늘고 TPOT가 줄며, 마지막 토큰이 비면 TPOT와 E2E가 함께 짧아집니다. 도구 출력만으로는 어느 경우인지 알 수 없어서, SGLang 도구의 TPOT는 「텍스트가 있는 이벤트 기준」 값입니다. 같은 요청 세트에서도 도구마다 센 수가 다른 이유는 확인하지 못했습니다. 이 표는 판정 구간을 클라이언트 요청 구간으로 고친 뒤 다시 잰 결과입니다. 36개 측정점이 모두 통과했습니다. 28개는 첫 시도에, 8개는 다른 작업의 부하로 한두 번 버린 뒤 같은 요청 구간으로 통과했습니다. 통과한 측정에서 다른 작업이 쓴 CPU는 서버 영역 최대 0.50, 클라이언트 영역 최대 0.31이었습니다(기준 0.6). 24개 비교 행 중 10개는 재시도한 측정점이 들어 있어 계획한 실행 순서와 다릅니다. 표에서 「재시도」로 표시했고, 이 10개를 빼도 나머지 14개가 모두 일치합니다. 판정 구간을 고치기 전의 첫 측정(32/36점, 18개 행 일치)과 결론이 같습니다.</p>
+  </div>
+</section>
+
+<section id="debug">
+  <div class="sec-h"><span class="sec-n">⑤</span><h2>문제 해결 과정</h2></div>
+  <div class="log">
+    <div class="row hot"><div class="t">설계</div><div><b>처음 설계한 무작위 길이 옵션이 고정 길이를 만들지 못했다.</b> <code>--random-range-ratio 1.0</code>을 「길이 고정」으로 썼는데, 허용 범위가 [0, 1)이고 0이 고정이었습니다. 무작위 생성을 버리고 2만 행 manifest를 만들어 두 엔진의 도구가 같은 파일을 읽게 했습니다. SGLang 도구는 그 파일을 읽은 뒤 항상 섞어서(<code>custom.py:92</code>), 섞기만 뺀 사본을 sha256으로 확인하고 마운트했습니다.</div></div>
+    <div class="row hot"><div class="t">검토</div><div><b>측정 코드는 실행 전에 외부 검토를 일곱 번 받았다.</b> 다른 프로젝트의 부하가 측정을 오염시킬 수 있다는 지적이 세 번 연속 나와, 서버를 CCD 하나(코어 8–15) 안으로 옮기고 클라이언트 영역도 따로 감시하게 했습니다. 모니터가 <code>docker ps</code>를 계속 불러 자기가 만든 부하를 「다른 작업」으로 잡던 문제(1.28 → 0.55 CPU)도 이때 고쳤습니다.</div></div>
+    <div class="row hot"><div class="t">실행 중 발견</div><div><b>E29 첫 실행은 다른 프로젝트의 부하로 B 배치가 오염됐다.</b> 그때부터 측정 전에 PC가 60초 동안 조용해질 때까지(최대 1시간) 기다리는 문을 넣었습니다. 그래도 측정 도중 부하는 막을 수 없어서, 감지하고 버린 뒤 같은 구간으로 다시 잽니다.</div></div>
+    <div class="row hot"><div class="t">실행 중 발견</div><div><b>E30은 세 번 실패하고 네 번째에 끝났고, 리뷰 뒤 한 번 더 쟀다.</b> 읽기 전용 스냅샷에 로그를 쓰려다 실패했고, SGLang의 KV 풀이 시작마다 달라 서버 검증이 실패했으며(76,610 ≠ 106,496), 한 번은 중간에 멈추라는 요청으로 멈췄습니다. 로그 위치를 옮기고 풀을 65,536으로 고정했습니다. 마일스톤 리뷰에서 서버 지표 구간이 실제 요청 구간을 다 덮지 못한다는 지적을 받아, SGLang 도구도 요청별 시각을 남기게 하고 판정을 클라이언트 요청 구간으로 옮긴 뒤 E30을 다시 쟀습니다. 서버 지표 구간은 최대 0.9초 늦게 시작했습니다.</div></div>
+    <div class="row hot"><div class="t">실행 중 발견</div><div><b>E31은 네 번 돌렸다.</b> 1번은 PC 메모리가 부족해 측정 전에 종료됐습니다. 2번은 SGLang 도구의 간격 수 검사가 멈춰 빈 텍스트 이벤트를 발견했습니다. 3번은 직접 만든 타이머가 같은 이벤트를 오류로 처리했고, 밤새 다른 작업의 부하로 측정점이 버려졌습니다. 타이머를 vllm bench와 같은 규칙으로 고치고 합쳐진 간격 · 빈 이벤트 수를 기록하게 한 4번에서 32개 측정점을 얻었습니다. 마일스톤 리뷰가 이 측정이 옛 판정 구간을 썼다고 지적해 클라이언트 요청 구간으로 다시 잰 것이 지금 표입니다. 재측정도 두 번 멈췄습니다. 한 번은 사용자 요청으로 중간에 멈췄고, 한 번은 다른 작업이 CPU를 쓴 순간 vLLM이 두 토큰을 한 이벤트로 보내 간격 수 검사에 걸렸습니다. 다른 세션들과 CPU를 나눠(다른 작업은 16–31, 측정은 0–15) 세 번째에 36개를 모두 얻었습니다.</div></div>
+    <div class="row ok"><div class="t">확인</div><div><b>「빈 이벤트는 토큰이 아니다」라고 가정하지 않았다.</b> 서버가 보고한 토큰 수와 이벤트 수를 요청마다 맞춰 보고, 빈 이벤트까지 더해야 정확히 128이 된다는 것을 확인한 뒤에 규칙을 정했습니다. 그래도 이것은 이 버전, 이 스트리밍 방식, speculative decoding을 끈 상태에서만 확인한 규칙입니다.</div></div>
+    <div class="row"><div class="t">조건</div><div><b>공유 데스크톱이다.</b> kind 클러스터와 다른 프로젝트가 함께 돌았고, 우리 서버와 클라이언트는 낮은 가중치였습니다. 같은 물리 코어와 캐시를 나눠 쓰므로 그쪽 작업도 조금 느려질 수 있고, 이 위험은 감지만 하고 없애지는 못했습니다. 모델 하나(0.5B), CPU 하나, 엔진 버전 하나의 결과입니다.</div></div>
+  </div>
+</section>
+
+<section id="qa">
+  <div class="sec-h"><span class="sec-n">⑥</span><h2>면접 Q&amp;A</h2></div>
+  <div class="btns"><button id="qaopen">모두 펼치기</button><button id="qaclose">모두 접기</button></div>
+  <div style="display:grid;gap:10px" id="qalist"></div>
+</section>
+
+<section id="try">
+  <div class="sec-h"><span class="sec-n">⑦</span><h2>직접 해보기</h2></div>
+  <div class="card">
+    <pre>run() { systemd-run --user --scope -q -p MemoryMax=${MEM:-8G} -p MemorySwapMax=0 .venvs/lab/bin/python "$@"; }   # 저장소 루트에서, README 참고
+MEM=8G  run stage14/e30a_manifest.py 20000 1415 > results/e30a_manifest.json
+MEM=14G run stage14/e29_cpu_placement.py > results/e29_cpu_placement.json
+MEM=14G run stage14/e30_sweep.py         > results/e30_sweep.json
+MEM=14G run stage14/e31_tools.py         > results/e31_tools.json</pre>
+    <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li>E29의 A 배치에 <code>VLLM_CPU_OMP_THREADS_BIND=8-10</code>을 줘서 스레드 3개로 돌려 보세요. 할당량 4보다 적은 스레드는 TPOT를 어떻게 바꾸나요?</li>
+      <li>E30에서 SGLang의 attention 백엔드를 바꿀 수 있다면, c=1의 TPOT 차이 중 얼마가 attention에서 오는지 나눠 재 보세요.</li>
+      <li>E31의 빈 텍스트 이벤트를 요청 응답의 token id(<code>return_token_ids</code>)로 직접 확인해 보세요. 어떤 토큰이 빈 문자열로 디코딩되나요?</li>
+      <li>같은 하네스로 GPU에서 E30을 돌리면 두 엔진의 순서가 그대로일까요? 이 페이지의 결과는 CPU 결과라 GPU 비용의 근거가 되지 않습니다.</li>
+    </ol>
+  </div>
+  <p class="cap">다음: 13단계 페이지 정정(그때 지연 수치도 같은 throttle로 부풀어 있었음), 그 뒤 15단계.</p>
+</section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function txt(p,x,y,s,a){const t=el('text',Object.assign({x,y},a||{}),p);t.textContent=s;return t}
+const tip=document.getElementById('tip');
+function hover(node,label){node.addEventListener('pointermove',e=>{tip.hidden=false;tip.textContent=label;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'});node.addEventListener('pointerleave',()=>tip.hidden=true)}
+const R={"e29":[{"arm":"C","c":1,"rep":1,"tpot":24.386159621003106,"thr":38.05109282251857,"nr_periods":6731,"nr_throttled":6726},{"arm":"A","c":1,"rep":1,"tpot":40.11553608057067,"thr":23.866573569761634,"nr_periods":10731,"nr_throttled":10726},{"arm":"A","c":4,"rep":1,"tpot":41.72261614777793,"thr":81.27916172046594,"nr_periods":3155,"nr_throttled":3149},{"arm":"B","c":1,"rep":1,"tpot":19.268450671880263,"thr":48.06347934335259,"nr_periods":0,"nr_throttled":0},{"arm":"B","c":4,"rep":1,"tpot":20.101231526524767,"thr":151.56254315901958,"nr_periods":0,"nr_throttled":0},{"arm":"A","c":1,"rep":2,"tpot":40.1651430435068,"thr":23.559897490899722,"nr_periods":10867,"nr_throttled":10857},{"arm":"A","c":4,"rep":2,"tpot":41.694516921049264,"thr":81.33511716159012,"nr_periods":3150,"nr_throttled":3147},{"arm":"B","c":1,"rep":2,"tpot":19.18215187647798,"thr":48.289257332473404,"nr_periods":0,"nr_throttled":0},{"arm":"B","c":4,"rep":2,"tpot":20.111695907306014,"thr":150.92788345586183,"nr_periods":0,"nr_throttled":0},{"arm":"C","c":1,"rep":2,"tpot":24.359126032630762,"thr":37.72263471927905,"nr_periods":6791,"nr_throttled":6785},{"arm":"C","c":4,"rep":2,"tpot":25.467596841814714,"thr":119.16126506369584,"nr_periods":2151,"nr_throttled":2146},{"arm":"B","c":1,"rep":3,"tpot":19.245595799568367,"thr":48.157115295497846,"nr_periods":0,"nr_throttled":0},{"arm":"B","c":4,"rep":3,"tpot":20.06526449035237,"thr":151.56168051375533,"nr_periods":0,"nr_throttled":0},{"arm":"C","c":1,"rep":3,"tpot":24.342068291349907,"thr":38.08554399077667,"nr_periods":6726,"nr_throttled":6720},{"arm":"C","c":4,"rep":3,"tpot":25.20759948932632,"thr":120.96966889794388,"nr_periods":2121,"nr_throttled":2114},{"arm":"A","c":1,"rep":3,"tpot":40.10980652542565,"thr":23.88468661140203,"nr_periods":10722,"nr_throttled":10717},{"arm":"A","c":4,"rep":3,"tpot":41.684579448847785,"thr":81.47136614949945,"nr_periods":3145,"nr_throttled":3142}],"e30":[{"engine":"vllm","c":2,"rep":1,"ttft":213.79063883796334,"tpot":20.526272461082286,"thr":91.61617228660074},{"engine":"vllm","c":8,"rep":1,"ttft":531.1590414494276,"tpot":24.644807509080632,"thr":278.3536947948588},{"engine":"vllm","c":32,"rep":1,"ttft":1050.2461399883032,"tpot":51.01564409959269,"thr":519.0610914991327},{"engine":"vllm","c":1,"rep":1,"ttft":132.65959732234478,"tpot":19.190968032632988,"thr":49.748541302470535},{"engine":"vllm","c":4,"rep":1,"ttft":514.986686874181,"tpot":19.878661652337613,"thr":168.9115672753624},{"engine":"vllm","c":16,"rep":1,"ttft":788.2986101321876,"tpot":32.53549578284302,"thr":410.103174900723},{"engine":"sglang","c":2,"rep":1,"ttft":305.4130347445607,"tpot":30.27123084115818,"thr":61.86152171925364},{"engine":"sglang","c":8,"rep":1,"ttft":795.4379944130778,"tpot":52.02826062276021,"thr":137.6749470095344},{"engine":"sglang","c":32,"rep":1,"ttft":2674.992194864899,"tpot":142.32717910561504,"thr":192.26670688112327},{"engine":"sglang","c":1,"rep":1,"ttft":165.1126858778298,"tpot":27.262278084503855,"thr":35.25730056451556},{"engine":"sglang","c":4,"rep":1,"ttft":616.9997318647802,"tpot":37.03154172880326,"thr":96.43339190556117},{"engine":"sglang","c":16,"rep":1,"ttft":1411.7518099956214,"tpot":83.76543437622078,"thr":167.60482459218412},{"engine":"sglang","c":32,"rep":2,"ttft":2670.041713863611,"tpot":140.01005213326357,"thr":193.0298669514878},{"engine":"sglang","c":16,"rep":2,"ttft":1418.065338395536,"tpot":83.39735484264028,"thr":167.31904328865764},{"engine":"sglang","c":2,"rep":2,"ttft":310.85675535723567,"tpot":31.881748669318796,"thr":59.44599805152161},{"engine":"sglang","c":8,"rep":2,"ttft":811.8258980102837,"tpot":54.188166928338255,"thr":131.8152538209852},{"engine":"sglang","c":1,"rep":2,"ttft":164.17343309149146,"tpot":27.17067208507751,"thr":35.33798324713192},{"engine":"sglang","c":4,"rep":2,"ttft":620.2314430847764,"tpot":36.99466782644039,"thr":96.3672160720974},{"engine":"vllm","c":32,"rep":2,"ttft":1052.6848267763853,"tpot":51.444884869966685,"thr":515.5616234689757},{"engine":"vllm","c":16,"rep":2,"ttft":795.2965022996068,"tpot":32.70153619539667,"thr":407.1199584559071},{"engine":"vllm","c":2,"rep":2,"ttft":209.15658259764314,"tpot":19.867998676183888,"thr":94.28980787290557},{"engine":"vllm","c":8,"rep":2,"ttft":525.5539393983781,"tpot":24.25479382188536,"thr":283.03950316566693},{"engine":"vllm","c":1,"rep":2,"ttft":132.08682695403695,"tpot":19.13921923677283,"thr":49.892965876218796},{"engine":"vllm","c":4,"rep":2,"ttft":511.54471142217517,"tpot":19.80738939468082,"thr":169.47760530655003},{"engine":"vllm","c":2,"rep":3,"ttft":205.30163636431098,"tpot":19.871764262683513,"thr":94.51655733202006},{"engine":"vllm","c":16,"rep":3,"ttft":785.4178599081933,"tpot":32.490101151579005,"thr":410.4644965460053},{"engine":"vllm","c":4,"rep":3,"ttft":511.76471216604114,"tpot":19.79404011755947,"thr":169.42225082562433},{"engine":"vllm","c":32,"rep":3,"ttft":1040.66860396415,"tpot":51.03089240944291,"thr":518.3298358675863},{"engine":"vllm","c":8,"rep":3,"ttft":521.0715173743665,"tpot":24.10063365709007,"thr":284.73886181360996},{"engine":"vllm","c":1,"rep":3,"ttft":131.8889376707375,"tpot":19.133331217458398,"thr":49.93046238325599},{"engine":"sglang","c":2,"rep":3,"ttft":302.8904334641993,"tpot":30.046065180291105,"thr":62.34506376103627},{"engine":"sglang","c":16,"rep":3,"ttft":1394.2742869257927,"tpot":80.96941840270256,"thr":172.52738646514328},{"engine":"sglang","c":4,"rep":3,"ttft":612.255756277591,"tpot":36.612969104523266,"thr":97.60130028400481},{"engine":"sglang","c":32,"rep":3,"ttft":2685.387588106096,"tpot":143.2421786424623,"thr":190.8466967992207},{"engine":"sglang","c":8,"rep":3,"ttft":790.266883559525,"tpot":53.16504298188673,"thr":135.12746002544122},{"engine":"sglang","c":1,"rep":3,"ttft":165.28970701619983,"tpot":27.12762734200072,"thr":35.41438440803758}],"e31":[{"engine":"vllm","c":1,"tool":"vllm","rep":1,"ttft":132.55677139386535,"tpot":19.399271119297957,"merged":0,"empty":0,"attempt":1},{"engine":"vllm","c":1,"tool":"sglang","rep":1,"ttft":132.85496039316058,"tpot":19.56984693712489,"merged":21,"empty":0,"attempt":1},{"engine":"vllm","c":1,"tool":"timer","rep":1,"ttft":131.96139503270388,"tpot":19.32874965063465,"merged":0,"empty":3,"attempt":2},{"engine":"vllm","c":8,"tool":"vllm","rep":1,"ttft":527.9230419546366,"tpot":24.49892107103988,"merged":0,"empty":0,"attempt":1},{"engine":"vllm","c":8,"tool":"sglang","rep":1,"ttft":532.8984339721501,"tpot":24.95164126817753,"merged":9,"empty":0,"attempt":3},{"engine":"vllm","c":8,"tool":"timer","rep":1,"ttft":531.4973890781403,"tpot":24.277417678532636,"merged":0,"empty":2,"attempt":2},{"engine":"sglang","c":1,"tool":"vllm","rep":1,"ttft":164.26711669191718,"tpot":26.93166285679918,"merged":0,"empty":0,"attempt":3},{"engine":"sglang","c":1,"tool":"sglang","rep":1,"ttft":162.67413087189198,"tpot":26.550401669494278,"merged":2,"empty":0,"attempt":1},{"engine":"sglang","c":1,"tool":"timer","rep":1,"ttft":163.11431163921952,"tpot":26.56467136464954,"merged":0,"empty":2,"attempt":1},{"engine":"sglang","c":8,"tool":"vllm","rep":1,"ttft":792.4540522508323,"tpot":51.03290260322099,"merged":0,"empty":0,"attempt":1},{"engine":"sglang","c":8,"tool":"sglang","rep":1,"ttft":795.3927726484835,"tpot":51.83587933149863,"merged":3,"empty":0,"attempt":1},{"engine":"sglang","c":8,"tool":"timer","rep":1,"ttft":788.1878800690174,"tpot":52.5320450973323,"merged":0,"empty":3,"attempt":1},{"engine":"sglang","c":1,"tool":"sglang","rep":2,"ttft":163.67282951250672,"tpot":26.594525661436826,"merged":1,"empty":0,"attempt":1},{"engine":"sglang","c":1,"tool":"timer","rep":2,"ttft":165.43642664328218,"tpot":26.97294554489804,"merged":0,"empty":1,"attempt":2},{"engine":"sglang","c":1,"tool":"vllm","rep":2,"ttft":164.78649899363518,"tpot":26.84633598816911,"merged":0,"empty":0,"attempt":1},{"engine":"sglang","c":8,"tool":"sglang","rep":2,"ttft":784.3539440073073,"tpot":51.73709100170985,"merged":2,"empty":0,"attempt":1},{"engine":"sglang","c":8,"tool":"timer","rep":2,"ttft":795.0025796890259,"tpot":52.54782763434442,"merged":0,"empty":2,"attempt":1},{"engine":"sglang","c":8,"tool":"vllm","rep":2,"ttft":790.8546077087522,"tpot":53.724288617766746,"merged":0,"empty":0,"attempt":2},{"engine":"vllm","c":1,"tool":"sglang","rep":2,"ttft":133.1517230719328,"tpot":19.467751972201302,"merged":10,"empty":0,"attempt":1},{"engine":"vllm","c":1,"tool":"timer","rep":2,"ttft":131.73675118014216,"tpot":19.192789233927652,"merged":0,"empty":2,"attempt":1},{"engine":"vllm","c":1,"tool":"vllm","rep":2,"ttft":130.9388754889369,"tpot":19.145914844757925,"merged":0,"empty":0,"attempt":1},{"engine":"vllm","c":8,"tool":"sglang","rep":2,"ttft":523.5374928452075,"tpot":24.572706645662624,"merged":34,"empty":0,"attempt":1},{"engine":"vllm","c":8,"tool":"timer","rep":2,"ttft":521.9993880018592,"tpot":24.069308072299233,"merged":0,"empty":10,"attempt":1},{"engine":"vllm","c":8,"tool":"vllm","rep":2,"ttft":524.0277838893235,"tpot":24.115839786094238,"merged":0,"empty":0,"attempt":1},{"engine":"vllm","c":1,"tool":"timer","rep":3,"ttft":130.6919506751001,"tpot":19.151460555360075,"merged":0,"empty":0,"attempt":2},{"engine":"vllm","c":1,"tool":"vllm","rep":3,"ttft":131.00345246493816,"tpot":19.148401142369337,"merged":0,"empty":0,"attempt":1},{"engine":"vllm","c":1,"tool":"sglang","rep":3,"ttft":131.90823327749968,"tpot":19.399186585274503,"merged":15,"empty":0,"attempt":1},{"engine":"vllm","c":8,"tool":"timer","rep":3,"ttft":534.0279610827565,"tpot":24.714794233588016,"merged":0,"empty":5,"attempt":1},{"engine":"vllm","c":8,"tool":"vllm","rep":3,"ttft":527.6239523664117,"tpot":24.480968050101374,"merged":0,"empty":0,"attempt":1},{"engine":"vllm","c":8,"tool":"sglang","rep":3,"ttft":527.606091927737,"tpot":24.615000005752787,"merged":17,"empty":0,"attempt":1},{"engine":"sglang","c":1,"tool":"timer","rep":3,"ttft":162.88269218057394,"tpot":26.744759538922253,"merged":0,"empty":0,"attempt":1},{"engine":"sglang","c":1,"tool":"vllm","rep":3,"ttft":162.73761121556163,"tpot":26.60640655452107,"merged":0,"empty":0,"attempt":1},{"engine":"sglang","c":1,"tool":"sglang","rep":3,"ttft":162.14071959257126,"tpot":26.675040129660154,"merged":0,"empty":0,"attempt":2},{"engine":"sglang","c":8,"tool":"timer","rep":3,"ttft":780.3899985738099,"tpot":51.32113572386071,"merged":0,"empty":0,"attempt":1},{"engine":"sglang","c":8,"tool":"vllm","rep":3,"ttft":807.2497067041695,"tpot":52.16824753195282,"merged":0,"empty":0,"attempt":1},{"engine":"sglang","c":8,"tool":"sglang","rep":3,"ttft":810.8402779325843,"tpot":53.69673607005613,"merged":0,"empty":0,"attempt":1}]};
+const med=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):NaN};
+const f1=v=>v.toFixed(1),f2=v=>v.toFixed(2),f0=v=>Math.round(v).toLocaleString();
+
+const S=[
+ {k:'1/5 · 허용된 CPU',t:'vLLM은 cpuset만 보고, 할당량은 보지 않는다',d:'auto 바인딩은 sched_getaffinity(0)로 허용된 CPU 번호를 읽습니다. docker --cpus는 cgroup 시간 할당량이라 이 목록에 나타나지 않습니다. 그래서 cpuset 8–15에 --cpus 4를 줘도 엔진은 CPU 8개를 쓸 수 있다고 봅니다.',w:'vllm/utils/cpu_resource_utils.py:176-181',c:'def get_allowed_cpu_list() -> list[LogicalCPUInfo]:\n    cpu_list = _get_cpu_list()\n    if sys.platform == "linux":\n        allowed = os.sched_getaffinity(0)\n        return [x for x in cpu_list if x.id in allowed]\n    return cpu_list'},
+ {k:'2/5 · 스레드 수',t:'물리 코어당 하나, 하나는 예약',d:'x86 SMT-2에서는 물리 코어당 논리 CPU 하나를 고르고, 스케줄러용으로 하나를 예약합니다. 예약한 CPU는 OpenMP 목록에서 빠질 뿐 다른 프로세스가 붙지는 않습니다. E29 A는 8개 중 7개 스레드(8–14)를 4개 분량의 시간에 돌렸습니다.',w:'vllm/utils/ompmultiprocessing.py:138-151, 184',c:'                # For x86/S390X SMT-2, use 1 logical CPU per physical core\n                cpu_list, reserve_list = self._get_autobind_cpu_ids(\n                    lambda cpus: cpus[-1:]\n                )\n            ...\n            for item in cpu_list:\n                self.cpu_lists.append([x.id for x in item])\n            self.reserved_cpu_list = [x.id for x in reserve_list]\n        ...\n        msg += f"\\treserved_cpus={self.reserved_cpu_list}"'},
+ {k:'3/5 · 같은 요청 세트',t:'SGLang 도구는 데이터셋을 항상 섞는다',d:'custom 데이터셋 로더는 파일을 읽은 뒤 끄는 옵션 없이 섞습니다. 두 엔진이 같은 순서로 같은 요청을 받게 하려고, 이 한 줄만 뺀 사본을 원본 sha256을 확인한 뒤 마운트했고, 로더가 실제로 쓴 순서를 파일로 남겨 manifest 구간과 비교합니다.',w:'sglang/benchmark/datasets/custom.py:92 (이미지 f22c18d1)',c:'    for data in dataset:\n        convs = data.get("conversations", data.get("conversation", []))\n        if len(convs) >= 2:\n            ...\n            processed_dataset.append((user_turn, assist_turn))\n    dataset = processed_dataset\n    random.shuffle(dataset)'},
+ {k:'4/5 · 빈 이벤트 (vllm bench)',t:'텍스트가 비어도 토큰으로 센다',d:'vllm bench는 choices가 있는 이벤트마다 간격을 하나 기록합니다. 주석이 말하듯 특수 토큰처럼 텍스트가 빈 토큰도 있습니다. E31에서 서버 토큰 수 128 = 텍스트 이벤트 + 빈 이벤트로 이를 확인했고, 직접 만든 타이머도 이 규칙으로 바꿨습니다.',w:'vllm/benchmarks/lib/endpoint_request_func.py (async_request_openai_completions)',c:'                            if choices := data.get("choices"):\n                                # Note that text could be empty here\n                                # e.g. for special tokens\n                                text = choices[0].get("text")\n                                timestamp = time.perf_counter()\n                                ...\n                                else:\n                                    output.itl.append(timestamp - most_recent_timestamp)'},
+ {k:'5/5 · 빈 이벤트 (SGLang 도구)',t:'텍스트가 빈 이벤트를 건너뛴다',d:'SGLang 도구는 텍스트가 있는 이벤트에서만 시각을 기록합니다. 중간의 빈 이벤트는 앞뒤 두 간격을 하나로 합쳐 ITL 분포를 바꾸고, 첫 토큰이 비면 TTFT가 늘고 TPOT가 줄며, 마지막 토큰이 비면 TPOT와 E2E가 짧아집니다. E31은 이 도구에만 127개보다 적은 간격을 허용하고 모자란 수를 기록하며, 이 도구의 TPOT를 「텍스트 이벤트 기준」으로 표시합니다.',w:'sglang/benchmark/serving.py (async_request_openai_completions)',c:'                            # NOTE: Some completion API might have a last\n                            # usage summary response without a token so we\n                            # want to check a token was generated\n                            if data["choices"][0]["text"]:\n                                timestamp = time.perf_counter()\n                                # First token\n                                if ttft == 0.0:'}
+];
+let fi=0;const fk=document.getElementById('fk'),ft=document.getElementById('ft'),fd=document.getElementById('fd'),fw=document.getElementById('fw');
+function drawFlow(){const s=S[fi];fk.textContent=s.k;ft.textContent=s.t;fd.textContent=s.d;fw.textContent=s.w;document.getElementById('fcode').textContent=s.c}
+document.getElementById('fnext').onclick=()=>{fi=Math.min(S.length-1,fi+1);drawFlow()};
+document.getElementById('fprev').onclick=()=>{fi=Math.max(0,fi-1);drawFlow()};
+document.getElementById('ffirst').onclick=()=>{fi=0;drawFlow()};
+
+const ARMS={A:'cpuset 8–15 · --cpus 4 · auto 7스레드',C:'cpuset 8–15 · --cpus 4 · 4스레드(8–11)',B:'cpuset 8–12 · 할당량 없음 · auto 4스레드'};
+const e29=(arm,c,key)=>R.e29.filter(r=>r.arm===arm&&r.c===c).map(r=>r[key]);
+function t29(){document.getElementById('t29').innerHTML=['A','C','B'].map(a=>{
+  const n4=e29(a,4,'tpot').length,thr=e29(a,4,'thr'),per=R.e29.filter(r=>r.arm===a),tp=per.reduce((s,r)=>s+r.nr_throttled,0),pp=per.reduce((s,r)=>s+r.nr_periods,0);
+  return `<tr><td><b>${a}</b></td><td>${ARMS[a]}</td><td class="num">${f2(med(e29(a,1,'tpot')))} ms</td><td class="num">${f2(med(e29(a,4,'tpot')))} ms${n4<3?' ('+n4+'회)':''}</td><td class="num">${f1(med(thr))} tok/s</td><td class="num">${pp?(tp/pp*100).toFixed(1)+'%':'할당량 없음'}</td></tr>`}).join('');}
+function c29(){const s=document.getElementById('c29');s.innerHTML='';const X0=120,X1=640,mx=45,sc=v=>v/mx*(X1-X0),cols={1:css('--s1'),4:css('--s3')};
+  [0,10,20,30,40].forEach(v=>{el('line',{x1:X0+sc(v),x2:X0+sc(v),y1:8,y2:172,stroke:css('--line'),'stroke-width':0.6},s);txt(s,X0+sc(v),188,v+' ms',{'text-anchor':'middle'})});
+  ['A','C','B'].forEach((a,i)=>{const y=14+i*54;txt(s,X0-10,y+26,a+' 배치',{'text-anchor':'end',class:'lab'});
+    [1,4].forEach((c,j)=>{const v=med(e29(a,c,'tpot')),b=el('rect',{x:X0,y:y+j*22,width:sc(v),height:18,rx:3,fill:cols[c]},s);hover(b,`${a} c=${c}: TPOT p50 ${f2(v)} ms`);txt(s,X0+sc(v)+6,y+j*22+13,`c=${c} ${f2(v)}`,{class:'lab'})})});
+  txt(s,X1,204,'TPOT p50 (반복의 중앙값)',{'text-anchor':'end'});}
+const P=[1,2,4,8,16,32];
+const e30=(eng,c,key)=>med(R.e30.filter(r=>r.engine===eng&&r.c===c).map(r=>r[key]));
+function t30(){document.getElementById('t30').innerHTML=P.map(c=>`<tr><td class="num">${c}</td><td class="num">${f0(e30('vllm',c,'ttft'))}</td><td class="num">${f2(e30('vllm',c,'tpot'))}</td><td class="num">${f1(e30('vllm',c,'thr'))}</td><td class="num">${f0(e30('sglang',c,'ttft'))}</td><td class="num">${f2(e30('sglang',c,'tpot'))}</td><td class="num">${f1(e30('sglang',c,'thr'))}</td></tr>`).join('');}
+function line30(id,key,ticks,unit,label){const s=document.getElementById(id);s.innerHTML='';const X0=70,X1=600,Y0=14,Y1=190,mx=ticks[ticks.length-1],sx=i=>X0+i/5*(X1-X0),sy=v=>Y1-v/mx*(Y1-Y0);
+  ticks.forEach(v=>{el('line',{x1:X0,x2:X1,y1:sy(v),y2:sy(v),stroke:css('--line'),'stroke-width':0.6},s);txt(s,X0-8,sy(v)+4,v+unit,{'text-anchor':'end'})});
+  P.forEach((c,i)=>txt(s,sx(i),Y1+16,'c='+c,{'text-anchor':'middle'}));
+  [['vllm','vLLM',css('--s1')],['sglang','SGLang',css('--s2')]].forEach(([e,lab,col])=>{const v=P.map(c=>e30(e,c,key));
+    el('path',{d:v.map((y,i)=>`${i?'L':'M'}${sx(i)},${sy(y)}`).join(' '),fill:'none',stroke:col,'stroke-width':2.2},s);
+    v.forEach((y,i)=>{const p=el('circle',{cx:sx(i),cy:sy(y),r:4,fill:col},s);hover(p,`${lab} c=${P[i]}: ${y.toFixed(key==='thr'?1:2)}${unit}`)});
+    txt(s,X1+10,sy(v[5])+4,lab,{class:'lab',style:`fill:${col}`})});
+  txt(s,X0,226,label,{});}
+const TOOLS=['vllm','sglang','timer'];
+function t31(){const rows=[];[['vllm',1],['vllm',8],['sglang',1],['sglang',8]].forEach(([e,c])=>{
+  const cell=t=>{const rs=R.e31.filter(r=>r.engine===e&&r.c===c&&r.tool===t);if(!rs.length)return'—';
+    const extra=t==='timer'?`<br><span class="cap">빈 이벤트 ${rs.map(r=>r.empty).join(' · ')}</span>`:t==='sglang'?`<br><span class="cap">합쳐진 간격 ${rs.map(r=>r.merged).join(' · ')}</span>`:'';
+    const retried=rs.filter(r=>r.attempt>1).map(r=>'rep'+r.rep+' '+r.attempt+'번째');
+    return `${f1(med(rs.map(r=>r.ttft)))} / ${f2(med(rs.map(r=>r.tpot)))} (${rs.length})${retried.length?'<br><span class="cap">재시도: '+retried.join(', ')+'</span>':''}${extra}`};
+  rows.push(`<tr><td>${e==='vllm'?'vLLM':'SGLang'} · c=${c}</td>${TOOLS.map(t=>`<td class="num">${cell(t)}</td>`).join('')}</tr>`)});
+  document.getElementById('t31').innerHTML=rows.join('');}
+const QA=[
+ ['docker --cpus 4를 주면 엔진은 CPU 4개짜리처럼 동작하나?','아닙니다. --cpus는 시간 할당량이라 sched_getaffinity에 보이지 않고, vLLM의 auto 바인딩은 cpuset(8개)을 보고 스레드 7개를 띄웠습니다. 7개 스레드가 4개 분량의 시간을 나눠 쓰니 거의 모든 주기가 throttle됐고, 스레드를 4개로 맞추자 TPOT가 40.1 → 24.4 ms(−39%)가 됐습니다. 컨테이너 CPU를 제한할 때는 cpuset과 스레드 수를 함께 맞춰야 합니다.','E29 · cpu_resource_utils.py:176 · ompmultiprocessing.py:138'],
+ ['두 엔진을 공정하게 비교하려면 무엇을 고정했나?','같은 CPU 코어(8–15), 같은 요청 목록(sha256 고정, 측정점마다 같은 구간), 같은 입력·출력 길이, prefix 캐시 끔, 동시 요청 상한 32, 같은 측정 도구, 그리고 엔진 실행 순서를 반복마다 바꿨습니다. 고정하지 못한 것(스레드 7 vs 8, KV 용량, attention 구현)은 결과와 함께 적었습니다.','E30 · ② 실험 구성'],
+ ['측정 도구마다 숫자가 다를 수 있나?','TTFT와 TPOT는 세 도구가 모두 허용 범위 안에서 같았습니다. 하지만 토큰 경계가 달랐습니다. 텍스트가 빈 토큰 이벤트를 vllm bench는 세고 SGLang 도구는 건너뛰어, SGLang 도구의 ITL은 간격 두 개를 하나로 봅니다. 벤치마크 숫자를 비교할 때는 도구가 이벤트를 어떻게 토큰으로 세는지, 서버의 토큰 수와 맞는지부터 확인해야 합니다.','E31'],
+ ['공유 PC에서 벤치마크를 믿을 수 있게 하려면?','막을 수 없으니 감지하고 버립니다. 측정 중 서버·클라이언트 CPU 영역에서 우리 것이 아닌 사용량을 0.5초마다 기록하고, 요청 구간 전체의 평균이 0.6 CPU를 넘으면 그 측정을 버리고 같은 요청 구간으로 다시 쟀습니다(E30, E31. E29는 이전 방식대로 서버 지표 구간의 평균으로 판정). 평균이라 짧게 몰린 부하는 기준 아래로 묻힐 수 있습니다. 측정 전에는 60초 동안 조용해질 때까지 기다렸습니다. 그래도 밤에는 세 번 모두 버려진 점이 나왔고(E29 1개, 첫 E31 4개), 그 점은 빈 칸으로 남겼습니다. 다시 잰 E31은 다른 세션들과 CPU를 나눠(다른 작업 16–31, 측정 0–15) 빈 칸 없이 끝났습니다.','E29 · E31 · stage14/monitor.py'],
+ ['CPU에서 잰 이 결과로 GPU 서빙 비용을 말할 수 있나?','없습니다. 모델 0.5B, CPU 백엔드, 한 버전의 결과입니다. 이 단계에서 남는 것은 숫자보다 방법입니다: 같은 요청 세트, 서버 카운터와의 교차 검증, 오염 감지, 도구 사이 일치도 확인. GPU 비용과 성능은 같은 방법으로 GPU에서 다시 재야 합니다.','이 페이지 전체']
+];
+document.getElementById('qalist').innerHTML=QA.map(q=>`<details><summary>${q[0]}</summary><div class="ans"><p>${q[1]}</p><p class="basis">근거: ${q[2]}</p></div></details>`).join('');
+document.getElementById('qaopen').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=true);
+document.getElementById('qaclose').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=false);
+function all(){drawFlow();t29();c29();t30();line30('c30a','tpot',[0,40,80,120,160],' ms','TPOT p50 (반복 3회의 중앙값)');line30('c30b','thr',[0,150,300,450,600],'','출력 처리량 tok/s (반복 3회의 중앙값)');t31()}
+all();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+new MutationObserver(all).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>

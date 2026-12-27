@@ -1,0 +1,6 @@
+run: stage4/e17_kvcache_correctness.py snapshot=724d5a345b161de86eb60021e0d0d56f2fa9d56f36eafcff39c9f2337025e0d0 spec={"script": "stage4/e17_kvcache_correctness.py", "argv": [], "mem": "8G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 39G, swap free 5G, load 2.11 2.10 2.20
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 32110.33it/s]
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 7619.36it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 11298.24it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 30574.33it/s]

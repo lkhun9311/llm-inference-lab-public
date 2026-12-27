@@ -1,0 +1,2 @@
+run: stage13/e26_seeds_batching.py snapshot=954d9ff5ee22d9bd50d41469cbc5b8440da196fa2ce55ceb21b0578e65c8b1cd spec={"script": "stage13/e26_seeds_batching.py", "argv": [], "mem": "2G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 31G, swap free 2G, load 1.11 1.46 1.56

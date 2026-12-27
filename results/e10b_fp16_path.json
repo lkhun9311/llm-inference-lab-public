@@ -1,0 +1,125 @@
+{
+ "experiment": "E10b fp16 matmul code path",
+ "n": 2048,
+ "onednn_exec_lines": {
+  "bf16": [
+   "onednn_verbose,v1,primitive,exec,cpu,matmul,brg_matmul:avx512_core_bf16,undef,src:bf16::blocked:ab::f0 wei:bf16::blocked:ab::f0 dst:bf16::blocked:ab::f0,attr-scratchpad:user,,2048x2048:2048x2048,4.5769"
+  ],
+  "fp16": []
+ },
+ "gdb_samples": [
+  {
+   "stopped_thread": 1,
+   "instructions_from_pc": [
+    "=> 0x7fffe80dd901:\tvpinsrw $0x0,-0x6(%rax),%xmm9,%xmm0",
+    "0x7fffe80dd907:\tvcvtph2ps %xmm1,%xmm1",
+    "0x7fffe80dd90c:\tvcvtph2ps %xmm0,%xmm0",
+    "0x7fffe80dd911:\tvfmadd231ss %xmm0,%xmm1,%xmm4",
+    "0x7fffe80dd916:\tvpinsrw $0x0,(%rsi,%r14,4),%xmm9,%xmm1",
+    "0x7fffe80dd91d:\tvpinsrw $0x0,-0x4(%rax),%xmm9,%xmm0",
+    "0x7fffe80dd923:\tvcvtph2ps %xmm1,%xmm1",
+    "0x7fffe80dd928:\tvcvtph2ps %xmm0,%xmm0",
+    "0x7fffe80dd92d:\tvfmadd231ss %xmm0,%xmm1,%xmm6",
+    "0x7fffe80dd932:\tvpinsrw $0x0,(%rsi,%rcx,1),%xmm9,%xmm1",
+    "0x7fffe80dd938:\tvpinsrw $0x0,-0x2(%rax),%xmm9,%xmm0",
+    "0x7fffe80dd93e:\tadd    %r12,%rsi",
+    "0x7fffe80dd941:\tvcvtph2ps %xmm1,%xmm1",
+    "0x7fffe80dd946:\tvcvtph2ps %xmm0,%xmm0",
+    "0x7fffe80dd94b:\tvfmadd231ss %xmm0,%xmm1,%xmm5",
+    "0x7fffe80dd950:\tcmp    %rdi,%rax"
+   ],
+   "main_thread_frames": [
+    "at::native::cpublas::(anonymous namespace)::cpublas_gemm_impl(c10::ScalarType, at::native::TransposeType, at::native::TransposeType, long, long, long, c10::Scalar const&, void const*, long, void const*, long, c10::Scalar const&, void*, long",
+    "at::native::cpublas::(anonymous namespace)::cpublas_gemm_impl(c10::ScalarType, at::native::TransposeType, at::native::TransposeType, long, long, long, c10::Scalar const&, void const*, long, void const*, long, c10::Scalar const&, void*, long",
+    "at::native::cpublas::(anonymous namespace)::cpublas_gemm_impl(c10::ScalarType, at::native::TransposeType, at::native::TransposeType, long, long, long, c10::Scalar const&, void const*, long, void const*, long, c10::Scalar const&, void*, long",
+    "at::native::cpublas::gemm(at::native::TransposeType, at::native::TransposeType, long, long, long, float, c10::Half const*, long, c10::Half const*, long, float, c10::Half*, long)",
+    "at::native::addmm_impl_cpu_(at::Tensor&, at::Tensor const&, at::Tensor, at::Tensor, c10::Scalar const&, c10::Scalar const&)",
+    "at::native::structured_mm_out_cpu::impl(at::Tensor const&, at::Tensor const&, at::Tensor const&)",
+    "at::(anonymous namespace)::wrapper_CPU_mm(at::Tensor const&, at::Tensor const&)",
+    "c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (at::Tensor const&, at::Tensor const&), &at::(anonymous namespace)::wrapper_CPU_mm>, at::Tensor, c10::guts::typel"
+   ],
+   "threads_total": 48,
+   "threads_with_gemm_in_stack": [
+    1
+   ],
+   "threads_waiting_in_top4_frames": 47,
+   "threads_other": {}
+  },
+  {
+   "stopped_thread": 1,
+   "instructions_from_pc": [
+    "=> 0x7fffe80dd91d:\tvpinsrw $0x0,-0x4(%rax),%xmm9,%xmm0",
+    "0x7fffe80dd923:\tvcvtph2ps %xmm1,%xmm1",
+    "0x7fffe80dd928:\tvcvtph2ps %xmm0,%xmm0",
+    "0x7fffe80dd92d:\tvfmadd231ss %xmm0,%xmm1,%xmm6",
+    "0x7fffe80dd932:\tvpinsrw $0x0,(%rsi,%rcx,1),%xmm9,%xmm1",
+    "0x7fffe80dd938:\tvpinsrw $0x0,-0x2(%rax),%xmm9,%xmm0",
+    "0x7fffe80dd93e:\tadd    %r12,%rsi",
+    "0x7fffe80dd941:\tvcvtph2ps %xmm1,%xmm1",
+    "0x7fffe80dd946:\tvcvtph2ps %xmm0,%xmm0",
+    "0x7fffe80dd94b:\tvfmadd231ss %xmm0,%xmm1,%xmm5",
+    "0x7fffe80dd950:\tcmp    %rdi,%rax",
+    "0x7fffe80dd953:\tjne    0x7fffe80dd8d8",
+    "0x7fffe80dd955:\tmov    -0x160(%rbp),%rax",
+    "0x7fffe80dd95c:\tcmp    %rax,%r11",
+    "0x7fffe80dd95f:\tjle    0x7fffe80dd9ba",
+    "0x7fffe80dd961:\tmov    %r14,%rsi"
+   ],
+   "main_thread_frames": [
+    "at::native::cpublas::(anonymous namespace)::cpublas_gemm_impl(c10::ScalarType, at::native::TransposeType, at::native::TransposeType, long, long, long, c10::Scalar const&, void const*, long, void const*, long, c10::Scalar const&, void*, long",
+    "at::native::cpublas::(anonymous namespace)::cpublas_gemm_impl(c10::ScalarType, at::native::TransposeType, at::native::TransposeType, long, long, long, c10::Scalar const&, void const*, long, void const*, long, c10::Scalar const&, void*, long",
+    "at::native::cpublas::(anonymous namespace)::cpublas_gemm_impl(c10::ScalarType, at::native::TransposeType, at::native::TransposeType, long, long, long, c10::Scalar const&, void const*, long, void const*, long, c10::Scalar const&, void*, long",
+    "at::native::cpublas::gemm(at::native::TransposeType, at::native::TransposeType, long, long, long, float, c10::Half const*, long, c10::Half const*, long, float, c10::Half*, long)",
+    "at::native::addmm_impl_cpu_(at::Tensor&, at::Tensor const&, at::Tensor, at::Tensor, c10::Scalar const&, c10::Scalar const&)",
+    "at::native::structured_mm_out_cpu::impl(at::Tensor const&, at::Tensor const&, at::Tensor const&)",
+    "at::(anonymous namespace)::wrapper_CPU_mm(at::Tensor const&, at::Tensor const&)",
+    "c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (at::Tensor const&, at::Tensor const&), &at::(anonymous namespace)::wrapper_CPU_mm>, at::Tensor, c10::guts::typel"
+   ],
+   "threads_total": 48,
+   "threads_with_gemm_in_stack": [
+    1
+   ],
+   "threads_waiting_in_top4_frames": 47,
+   "threads_other": {}
+  },
+  {
+   "stopped_thread": 1,
+   "instructions_from_pc": [
+    "=> 0x7fffe80dd901:\tvpinsrw $0x0,-0x6(%rax),%xmm9,%xmm0",
+    "0x7fffe80dd907:\tvcvtph2ps %xmm1,%xmm1",
+    "0x7fffe80dd90c:\tvcvtph2ps %xmm0,%xmm0",
+    "0x7fffe80dd911:\tvfmadd231ss %xmm0,%xmm1,%xmm4",
+    "0x7fffe80dd916:\tvpinsrw $0x0,(%rsi,%r14,4),%xmm9,%xmm1",
+    "0x7fffe80dd91d:\tvpinsrw $0x0,-0x4(%rax),%xmm9,%xmm0",
+    "0x7fffe80dd923:\tvcvtph2ps %xmm1,%xmm1",
+    "0x7fffe80dd928:\tvcvtph2ps %xmm0,%xmm0",
+    "0x7fffe80dd92d:\tvfmadd231ss %xmm0,%xmm1,%xmm6",
+    "0x7fffe80dd932:\tvpinsrw $0x0,(%rsi,%rcx,1),%xmm9,%xmm1",
+    "0x7fffe80dd938:\tvpinsrw $0x0,-0x2(%rax),%xmm9,%xmm0",
+    "0x7fffe80dd93e:\tadd    %r12,%rsi",
+    "0x7fffe80dd941:\tvcvtph2ps %xmm1,%xmm1",
+    "0x7fffe80dd946:\tvcvtph2ps %xmm0,%xmm0",
+    "0x7fffe80dd94b:\tvfmadd231ss %xmm0,%xmm1,%xmm5",
+    "0x7fffe80dd950:\tcmp    %rdi,%rax"
+   ],
+   "main_thread_frames": [
+    "at::native::cpublas::(anonymous namespace)::cpublas_gemm_impl(c10::ScalarType, at::native::TransposeType, at::native::TransposeType, long, long, long, c10::Scalar const&, void const*, long, void const*, long, c10::Scalar const&, void*, long",
+    "at::native::cpublas::(anonymous namespace)::cpublas_gemm_impl(c10::ScalarType, at::native::TransposeType, at::native::TransposeType, long, long, long, c10::Scalar const&, void const*, long, void const*, long, c10::Scalar const&, void*, long",
+    "at::native::cpublas::(anonymous namespace)::cpublas_gemm_impl(c10::ScalarType, at::native::TransposeType, at::native::TransposeType, long, long, long, c10::Scalar const&, void const*, long, void const*, long, c10::Scalar const&, void*, long",
+    "at::native::cpublas::gemm(at::native::TransposeType, at::native::TransposeType, long, long, long, float, c10::Half const*, long, c10::Half const*, long, float, c10::Half*, long)",
+    "at::native::addmm_impl_cpu_(at::Tensor&, at::Tensor const&, at::Tensor, at::Tensor, c10::Scalar const&, c10::Scalar const&)",
+    "at::native::structured_mm_out_cpu::impl(at::Tensor const&, at::Tensor const&, at::Tensor const&)",
+    "at::(anonymous namespace)::wrapper_CPU_mm(at::Tensor const&, at::Tensor const&)",
+    "c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (at::Tensor const&, at::Tensor const&), &at::(anonymous namespace)::wrapper_CPU_mm>, at::Tensor, c10::guts::typel"
+   ],
+   "threads_total": 47,
+   "threads_with_gemm_in_stack": [
+    1
+   ],
+   "threads_waiting_in_top4_frames": 46,
+   "threads_other": {}
+  }
+ ],
+ "fp16_seconds_under_gdb": 45.99,
+ "fp16_gflops_under_gdb": 0.374
+}

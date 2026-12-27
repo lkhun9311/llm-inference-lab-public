@@ -1,0 +1,1 @@
+{"exp": "e8_crosscheck", "numpy": "2.5.4", "rows": [{"input": "fp16 input", "sequential_fp32": 1087936.875, "numpy_sum_fp32_pairwise": 999755.875}, {"input": "fp32 input", "sequential_fp32": 1087937.0, "numpy_sum_fp32_pairwise": 1000000.125}], "fp32_spacing_at_600000": 0.0625, "fp16_spacing_at_256": 0.25}

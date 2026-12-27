@@ -1,0 +1,114 @@
+{
+ "experiment": "E14c GPT-2 bf16 gap: weight layout x gelu",
+ "per_prompt": [
+  {
+   "prompt_tokens": 5,
+   "elements": 251285,
+   "linear+F.gelu": {
+    "vs_hf_max_abs": 1.0,
+    "vs_hf_elements_differ": 54661,
+    "vs_hf_max_bf16_steps": 1,
+    "vs_hf_elements_by_steps": {
+     "1": 54661
+    }
+   },
+   "linear+new_gelu": {
+    "vs_hf_max_abs": 0.0,
+    "vs_hf_elements_differ": 0,
+    "vs_hf_max_bf16_steps": 0,
+    "vs_hf_elements_by_steps": {}
+   },
+   "conv1d+F.gelu": {
+    "vs_hf_max_abs": 1.0,
+    "vs_hf_elements_differ": 54661,
+    "vs_hf_max_bf16_steps": 1,
+    "vs_hf_elements_by_steps": {
+     "1": 54661
+    }
+   },
+   "conv1d+new_gelu": {
+    "vs_hf_max_abs": 0.0,
+    "vs_hf_elements_differ": 0,
+    "vs_hf_max_bf16_steps": 0,
+    "vs_hf_elements_by_steps": {}
+   },
+   "linear_vs_conv1d_same_gelu_elements_differ": 0
+  },
+  {
+   "prompt_tokens": 14,
+   "elements": 703598,
+   "linear+F.gelu": {
+    "vs_hf_max_abs": 1.0,
+    "vs_hf_elements_differ": 362194,
+    "vs_hf_max_bf16_steps": 2,
+    "vs_hf_elements_by_steps": {
+     "1": 362139,
+     "2": 55
+    }
+   },
+   "linear+new_gelu": {
+    "vs_hf_max_abs": 0.0,
+    "vs_hf_elements_differ": 0,
+    "vs_hf_max_bf16_steps": 0,
+    "vs_hf_elements_by_steps": {}
+   },
+   "conv1d+F.gelu": {
+    "vs_hf_max_abs": 1.0,
+    "vs_hf_elements_differ": 362194,
+    "vs_hf_max_bf16_steps": 2,
+    "vs_hf_elements_by_steps": {
+     "1": 362139,
+     "2": 55
+    }
+   },
+   "conv1d+new_gelu": {
+    "vs_hf_max_abs": 0.0,
+    "vs_hf_elements_differ": 0,
+    "vs_hf_max_bf16_steps": 0,
+    "vs_hf_elements_by_steps": {}
+   },
+   "linear_vs_conv1d_same_gelu_elements_differ": 0
+  },
+  {
+   "prompt_tokens": 12,
+   "elements": 603084,
+   "linear+F.gelu": {
+    "vs_hf_max_abs": 2.0,
+    "vs_hf_elements_differ": 325630,
+    "vs_hf_max_bf16_steps": 5,
+    "vs_hf_elements_by_steps": {
+     "1": 224168,
+     "2": 3506,
+     "3": 3102,
+     "4": 76971,
+     "5": 17883
+    }
+   },
+   "linear+new_gelu": {
+    "vs_hf_max_abs": 0.0,
+    "vs_hf_elements_differ": 0,
+    "vs_hf_max_bf16_steps": 0,
+    "vs_hf_elements_by_steps": {}
+   },
+   "conv1d+F.gelu": {
+    "vs_hf_max_abs": 2.0,
+    "vs_hf_elements_differ": 325630,
+    "vs_hf_max_bf16_steps": 5,
+    "vs_hf_elements_by_steps": {
+     "1": 224168,
+     "2": 3506,
+     "3": 3102,
+     "4": 76971,
+     "5": 17883
+    }
+   },
+   "conv1d+new_gelu": {
+    "vs_hf_max_abs": 0.0,
+    "vs_hf_elements_differ": 0,
+    "vs_hf_max_bf16_steps": 0,
+    "vs_hf_elements_by_steps": {}
+   },
+   "linear_vs_conv1d_same_gelu_elements_differ": 0
+  }
+ ]
+}

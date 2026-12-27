@@ -1,0 +1,157 @@
+{
+ "experiment": "E14 from-scratch vs transformers",
+ "torch": "2.9.1+cpu",
+ "transformers": "5.23.0",
+ "revisions": {
+  "openai-community/gpt2": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+  "HuggingFaceTB/SmolLM2-135M": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2"
+ },
+ "scope": "one unpadded prompt per call (no attention mask), batch 1, CPU",
+ "prompts": [
+  "The capital of France is",
+  "In a shocking finding, scientists discovered a herd of unicorns living in",
+  "def fibonacci(n):\n    "
+ ],
+ "new_tokens": 32,
+ "attention_vs_sdpa_max_abs": 3.5762786865234375e-07,
+ "gpt2": {
+  "float32": {
+   "params_mine": 124439808,
+   "params_hf": 124439808,
+   "load_seconds_mine": 0.38,
+   "per_prompt": [
+    {
+     "prompt_tokens": 5,
+     "max_abs_logit_diff": 6.103515625e-05,
+     "logit_scale_max_abs": 129.86827087402344,
+     "argmax_agree": "5/5",
+     "greedy_tokens_compared": 32,
+     "greedy_first_mismatch": null,
+     "greedy_text_mine": " the capital of the French Republic, and the capital of the French Republic is the capital of the French Republic.\n\nThe French Republic is the capital of the"
+    },
+    {
+     "prompt_tokens": 14,
+     "max_abs_logit_diff": 5.340576171875e-05,
+     "logit_scale_max_abs": 154.5971221923828,
+     "argmax_agree": "14/14",
+     "greedy_tokens_compared": 32,
+     "greedy_first_mismatch": null,
+     "greedy_text_mine": " a cave in the Himalayas.\n\nThe researchers found that the animals were able to survive in a cave that was filled with water, and that they"
+    },
+    {
+     "prompt_tokens": 12,
+     "max_abs_logit_diff": 0.0001220703125,
+     "logit_scale_max_abs": 323.3652648925781,
+     "argmax_agree": "12/12",
+     "greedy_tokens_compared": 32,
+     "greedy_first_mismatch": null,
+     "greedy_text_mine": "                                "
+    }
+   ]
+  },
+  "bfloat16": {
+   "params_mine": 124439808,
+   "params_hf": 124439808,
+   "load_seconds_mine": 0.06,
+   "per_prompt": [
+    {
+     "prompt_tokens": 5,
+     "max_abs_logit_diff": 1.0,
+     "logit_scale_max_abs": 130.0,
+     "argmax_agree": "5/5",
+     "greedy_tokens_compared": 32,
+     "greedy_first_mismatch": 14,
+     "greedy_text_mine": " the capital of the French Republic, and the capital of the Republic of the Republic of the Republic of the Republic of the Republic of the Republic of the Republic of"
+    },
+    {
+     "prompt_tokens": 14,
+     "max_abs_logit_diff": 1.0,
+     "logit_scale_max_abs": 155.0,
+     "argmax_agree": "14/14",
+     "greedy_tokens_compared": 32,
+     "greedy_first_mismatch": 14,
+     "greedy_text_mine": " a forest in the northern part of the country.\n\nThe researchers found that the animals were able to survive in a forest that was not covered by trees."
+    },
+    {
+     "prompt_tokens": 12,
+     "max_abs_logit_diff": 2.0,
+     "logit_scale_max_abs": 324.0,
+     "argmax_agree": "12/12",
+     "greedy_tokens_compared": 32,
+     "greedy_first_mismatch": null,
+     "greedy_text_mine": "                                "
+    }
+   ]
+  }
+ },
+ "smollm2_135m_llama": {
+  "float32": {
+   "params_mine": 134515008,
+   "params_hf": 134515008,
+   "load_seconds_mine": 0.12,
+   "per_prompt": [
+    {
+     "prompt_tokens": 5,
+     "max_abs_logit_diff": 0.0,
+     "logit_scale_max_abs": 24.887134552001953,
+     "argmax_agree": "5/5",
+     "greedy_tokens_compared": 32,
+     "greedy_first_mismatch": null,
+     "greedy_text_mine": " the capital of the country.\n\nThe capital of France is the capital of the country.\n\nThe capital of France is the capital of the country."
+    },
+    {
+     "prompt_tokens": 14,
+     "max_abs_logit_diff": 0.0,
+     "logit_scale_max_abs": 31.266605377197266,
+     "argmax_agree": "14/14",
+     "greedy_tokens_compared": 32,
+     "greedy_first_mismatch": null,
+     "greedy_text_mine": " the Amazon rainforest.\n\nThe scientists discovered that the animals were not just a myth, but a reality.\n\nThe animals were actually real, and they"
+    },
+    {
+     "prompt_tokens": 7,
+     "max_abs_logit_diff": 0.0,
+     "logit_scale_max_abs": 36.30779266357422,
+     "argmax_agree": "7/7",
+     "greedy_tokens_compared": 32,
+     "greedy_first_mismatch": null,
+     "greedy_text_mine": "\t\tif n == 0:\n    \t\t\treturn 0\n    \t\tif n == 1:\n    \t\t\treturn 1\n    \t\t"
+    }
+   ]
+  },
+  "bfloat16": {
+   "params_mine": 134515008,
+   "params_hf": 134515008,
+   "load_seconds_mine": 0.01,
+   "per_prompt": [
+    {
+     "prompt_tokens": 5,
+     "max_abs_logit_diff": 0.0,
+     "logit_scale_max_abs": 24.875,
+     "argmax_agree": "5/5",
+     "greedy_tokens_compared": 32,
+     "greedy_first_mismatch": null,
+     "greedy_text_mine": " the capital of the country.\n\nThe capital of France is the capital of the country.\n\nThe capital of France is the capital of the country."
+    },
+    {
+     "prompt_tokens": 14,
+     "max_abs_logit_diff": 0.0,
+     "logit_scale_max_abs": 31.375,
+     "argmax_agree": "14/14",
+     "greedy_tokens_compared": 32,
+     "greedy_first_mismatch": null,
+     "greedy_text_mine": " the Amazon rainforest.\n\nThe scientists found that the animals were not just a few individuals, but a large herd of 100,000"
+    },
+    {
+     "prompt_tokens": 7,
+     "max_abs_logit_diff": 0.0,
+     "logit_scale_max_abs": 36.25,
+     "argmax_agree": "7/7",
+     "greedy_tokens_compared": 32,
+     "greedy_first_mismatch": null,
+     "greedy_text_mine": "\t\tif n == 0:\n    \t\t\treturn 0\n    \t\tif n == 1:\n    \t\t\treturn 1\n    \t\t"
+    }
+   ]
+  }
+ }
+}

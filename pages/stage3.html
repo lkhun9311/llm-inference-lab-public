@@ -1,0 +1,339 @@
+<title>LLM 추론 3단계 · LLM 직접 구현</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a lab notebook — one reading column, wide figures that break out of it, sticky section rail on top */
+:root{
+  --bg:#f5f6f3; --paper:#ffffff; --ink:#18212b; --muted:#5b6672; --line:#d9ded8;
+  --accent:#0b6e6e; --accent-soft:#dcefed; --hot:#b4442c; --hot-soft:#f7e3dd; --warn:#8a6100;
+  --s1:#0b6e6e; --s2:#b4442c; --s3:#4c5fb0; --s4:#7a8a3a;
+  --code-bg:#eef1ec;
+  --f-body:"IBM Plex Sans KR",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7;padding-inline:16px;padding-block:0 64px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:40px}
+header.hero{padding-top:36px;display:grid;gap:12px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0;text-wrap:balance}
+h3{font-size:16.5px;margin:0}
+p{margin:0;max-width:66ch}
+.lede{font-size:17px;color:var(--muted)}
+nav.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding-block:8px;margin-inline:-16px;padding-inline:16px}
+nav.rail a{font-size:13.5px;white-space:nowrap;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px}
+nav.rail a:hover,nav.rail a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+section{display:grid;gap:16px;scroll-margin-top:56px}
+.sec-h{display:flex;gap:12px;align-items:baseline}
+.sec-n{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-weight:600}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.term{display:grid;gap:4px}
+.term b{font-size:15px}
+.term span{color:var(--muted);font-size:14px}
+code,kbd{font-family:var(--f-mono);font-size:.88em;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--f-mono);font-size:13px;line-height:1.6;background:var(--code-bg);border-radius:8px;padding:14px;margin:0;overflow-x:auto}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.cap{font-size:13px;color:var(--muted)}
+.chip{font-family:var(--f-mono);font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.chip.real{color:var(--accent)} .chip.est{color:var(--warn)} .chip.src{color:var(--muted)} .chip.ok{color:var(--accent)}
+.scroll{overflow-x:auto}
+.scroll table{min-width:560px}
+svg text{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+svg .lab{fill:var(--ink);font-family:var(--f-body);font-size:12.5px}
+.readout{font-family:var(--f-mono);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+@media (max-width:720px){.flow{grid-template-columns:1fr}}
+.stepnote{display:grid;gap:8px;align-content:start}
+.stepnote .k{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.stepnote .where{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);word-break:break-all}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500}
+td.num{text-align:right;font-family:var(--f-mono)}
+td.zero{color:var(--accent);font-weight:600}
+.log{display:grid;gap:12px}
+.log .row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;border-left:3px solid var(--line);padding-left:12px}
+.log .row.hot{border-left-color:var(--hot)}
+.log .row.ok{border-left-color:var(--accent)}
+.log .t{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:3px}
+@media (max-width:520px){.log .row{grid-template-columns:1fr;gap:2px}}
+details{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details summary{cursor:pointer;font-weight:600;list-style:none}
+details summary::before{content:"Q ";font-family:var(--f-mono);color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .ans{display:grid;gap:8px}
+details .basis{font-size:13.5px;color:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-family:var(--f-mono);font-size:12px;padding:5px 8px;border-radius:6px;z-index:20;transform:translate(10px,-120%)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">LLM 추론 학습 · 3단계 · LLM을 직접 구현</div>
+  <h1>모델은 같은 계산을 하는데, 반올림 위치 하나가 다음 토큰을 바꾼다</h1>
+  <p class="lede">GPT-2(124M)와 Llama 구조의 SmolLM2(135M)를 PyTorch로 처음부터 짜서 Hugging Face 가중치를 올렸습니다. fp32에서는 transformers와 다음 토큰이 전부 같았습니다. bf16에서는 처음에 어긋났는데, 원인은 구조가 아니라 <b>어느 연산을 어떤 정밀도로 하느냐</b>였습니다. Llama는 RoPE와 softmax의 정밀도를 transformers와 맞추자 bf16 logits까지 <b>비트 단위로 같아졌습니다</b>. GPT-2는 gelu 하나가 원인이었고, gelu를 transformers식으로 바꾼 변형(E14c)에서 비트 단위로 같아졌습니다. 기본 모델은 <code>F.gelu</code>를 그대로 둬서 bf16 logits가 최대 1.0 · 1.0 · 2.0(원소별로는 최대 1 · 2 · 5눈금) 다릅니다. 그 위에 KV 캐시 없는 생성 루프와 샘플링(temperature · top-k · top-p · 시드)을 직접 짜고 vLLM 코드와 맞대어 봤습니다.</p>
+  <div class="readout"><span>이전 <b><a href="stage2.html" style="color:var(--accent)">2단계 PyTorch 텐서</a></b></span><span>torch <b>2.9.1+cpu · transformers 5.23.0 · 스레드 16</b></span><span>코드 <b>llm-inference-lab · stage3/</b></span></div>
+</header>
+
+<nav class="rail" aria-label="절 이동">
+  <a href="#concept">① 개념</a><a href="#arch">② 구조 비교</a><a href="#flow">③ vLLM 코드</a><a href="#numbers">④ 수치</a><a href="#debug">⑤ 문제 해결</a><a href="#qa">⑥ 면접 Q&amp;A</a><a href="#try">⑦ 직접 해보기</a>
+</nav>
+
+<section id="concept">
+  <div class="sec-h"><span class="sec-n">①</span><h2>기초와 개념</h2></div>
+  <div class="grid2">
+    <div class="card term"><b>디코더 블록 = attention + MLP</b><span>토큰 id → 임베딩 → 블록 N개(정규화 → 인과 attention → 잔차 더하기 → 정규화 → MLP → 잔차 더하기) → 마지막 정규화 → 어휘 크기만큼의 logits. GPT-2는 12블록, SmolLM2-135M은 30블록입니다. <code>stage3/models.py</code> 한 파일, 약 200줄입니다.</span></div>
+    <div class="card term"><b>인과 attention</b><span>점수 = Q·Kᵀ / √d. 위치 i는 0…i만 보도록 위쪽 삼각형을 −∞로 가린 뒤 softmax, 그 가중치로 V를 더합니다. 직접 쓴 식과 <code>F.scaled_dot_product_attention</code>의 차이는 최대 3.6e-7이었습니다(E14).</span></div>
+    <div class="card term"><b>위치 정보: 학습된 표 vs RoPE</b><span>GPT-2는 위치마다 벡터를 하나씩 배워 더합니다(1,024칸, 그 너머는 없음). Llama는 RoPE로 Q와 K의 차원 쌍을 위치에 비례한 각도만큼 돌립니다. 점수에는 두 위치의 <b>차이</b>만 남습니다.</span></div>
+    <div class="card term"><b>GQA</b><span>SmolLM2는 Q 헤드 9개가 K/V 헤드 3개를 나눠 씁니다. K/V를 3배 복제(<code>repeat_interleave</code>)해 맞춥니다. 4단계의 KV 캐시가 이만큼 작아집니다.</span></div>
+    <div class="card term"><b>생성 루프(캐시 없음)</b><span>다음 토큰 하나를 고를 때마다 지금까지의 시퀀스 전체를 다시 계산합니다. 프롬프트 16토큰에서 240토큰을 만들면 토큰 위치 32,520개를 계산합니다. 캐시가 있으면 255개면 됩니다(E15). 4단계의 출발점입니다.</span></div>
+    <div class="card term"><b>샘플링</b><span>logits → temperature로 나누기 → top-k · top-p로 후보 자르기(나머지 −∞) → softmax → 하나 뽑기. 뽑기는 <code>multinomial</code>이나 「지수 경주」 argmax(p / E), E ~ Exp(1)로 합니다. 지수 경주는 Gumbel-max와 같은 식이고, vLLM GPU 샘플러가 이 방식입니다.</span></div>
+    <div class="card term"><b>bf16의 눈금</b><span>bf16 가수는 7비트라 64~128 사이 값의 간격(ulp)이 0.5입니다. GPT-2 logits는 −80~−100 근처라, 1·2위 후보가 <b>정확히 같은 값</b>으로 뭉치는 일이 잦습니다(127위치 중 16, E14b). 동점이면 어느 구현이 어느 쪽을 고를지가 반올림 하나에 달립니다.</span></div>
+    <div class="card term"><b>「같은 모델」의 정의</b><span>같은 가중치, 같은 구조라도 연산마다 정밀도(softmax를 fp32로 하나, gelu를 한 번에 하나 단계별로 하나)가 다르면 bf16 출력이 몇 눈금씩 달라집니다. 이 단계에서 확인한 일치 기준은 세 가지입니다. ① logits 최대 차이 ② 위치별 argmax ③ 32토큰 greedy 이어쓰기.</span></div>
+  </div>
+</section>
+
+<section id="arch">
+  <div class="sec-h"><span class="sec-n">②</span><h2>구조 비교: GPT-2와 Llama는 어디가 다른가</h2></div>
+  <div class="card">
+    <div class="btns"><div class="seg" role="group" aria-label="모델">
+      <button data-m="gpt2" aria-pressed="true">GPT-2 (124M)</button><button data-m="llama" aria-pressed="false">Llama · SmolLM2 (135M)</button>
+    </div></div>
+    <div class="scroll"><svg id="asvg" viewBox="0 0 800 400" width="100%" role="img" aria-label="디코더 블록 구조"></svg></div>
+    <div class="readout" id="aread"></div>
+    <p class="cap">색칠된 칸이 두 모델이 다른 자리입니다. 칸에 마우스를 올리면 <code>models.py</code>의 해당 줄이 나옵니다.</p>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="sec-h"><span class="sec-n">③</span><h2>vLLM은 같은 일을 어떻게 하나</h2></div>
+  <div class="card flow">
+    <div class="stepnote" aria-live="polite">
+      <div class="k" id="fk"></div><h3 id="ft"></h3><p id="fd"></p><div class="where" id="fw"></div>
+      <div class="btns"><button id="fprev">이전</button><button id="fnext" class="primary">다음</button><button id="ffirst">처음</button></div>
+    </div>
+    <pre id="fcode" aria-label="코드 발췌"></pre>
+  </div>
+  <p class="cap">코드 기준: vLLM upstream <code>4b88a438fb</code>(v0.34.0rc0-470, 2026-11-14), Apache-2.0. 2단계가 인용한 <code>ba21bec851</code> 체크아웃은 이 PC에서 사라졌고 upstream에도 없어, 이 단계부터 새 기준을 씁니다.</p>
+</section>
+
+<section id="numbers">
+  <div class="sec-h"><span class="sec-n">④</span><h2>수치: 이 PC에서 잰 값</h2></div>
+  <div class="card">
+    <h3>E14. 직접 짠 모델 vs transformers (eager attention)</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>모델 · dtype</th><th style="text-align:right">파라미터</th><th style="text-align:right">logits 최대 차이 (프롬프트 3개)</th><th style="text-align:right">logits 크기</th><th>32토큰 greedy</th></tr></thead>
+      <tbody id="t14"></tbody>
+    </table></div>
+    <p><b>fp32에서는 두 모델 모두 32토큰 이어쓰기가 transformers와 같았고, Llama는 logits까지 0.0 차이였습니다.</b> GPT-2 fp32 차이 6e-5~1.2e-4는 logits 크기 130~323의 약 4e-7배입니다. bf16 Llama는 RoPE와 softmax 정밀도를 transformers와 맞춘 뒤 0.0이 됐습니다(맞추기 전 0.375~0.78, ⑤). bf16 GPT-2의 최대 차이 1.0 · 1.0 · 2.0은 가장 큰 logits 크기에서의 bf16 눈금 하나(128~256은 1, 256~512는 2)와 같은 크기입니다. 원소별 눈금 수는 그보다 클 수 있습니다(E14c).</p>
+    <p class="cap">범위: 패딩 없는 프롬프트 하나씩, batch 1, CPU. 모델 리비전 gpt2 <code>607a30d7</code> · SmolLM2-135M <code>93efa2f0</code>(<code>results/e14_match_hf.json</code>).</p>
+  </div>
+  <div class="card">
+    <h3>E14c. bf16 GPT-2의 차이는 어디서 오나: 가중치 배치 × gelu</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>내 모델 변형</th><th style="text-align:right">HF와 다른 logits 원소 (3 프롬프트 합)</th><th style="text-align:right">최대 차이</th></tr></thead>
+      <tbody id="t14c"></tbody>
+    </table></div>
+    <p><b>원인은 gelu 하나였습니다.</b> transformers의 <code>gelu_new</code>는 다항식을 연산 하나씩 bf16으로 계산하고, 저는 <code>F.gelu(approximate="tanh")</code> 한 번으로 계산했습니다. 가중치를 (in, out)으로 두고 Conv1D처럼 <code>addmm</code>을 해도 결과는 Linear와 원소 하나 다르지 않았습니다. 모델 코드는 <code>F.gelu</code>를 그대로 둡니다. 「구현이 같다」는 말에 연산 순서까지 들어간다는 기록으로 남깁니다. 기본 모델과 HF의 차이를 원소별 bf16 눈금 수로 세면 프롬프트별 최대 1 · 2 · 5눈금이었고, 5눈금 차이가 프롬프트 3에서 17,883개였습니다. 눈금은 값이 작을수록 촘촘하므로, 절대 차이가 2.0 이하여도 작은 logits에서는 눈금 수가 커집니다(그 원소들이 작은 값인지는 추정).</p>
+  </div>
+  <div class="card">
+    <h3>E15. 캐시 없는 한 스텝(forward 한 번)의 시간, batch 1</h3>
+    <div class="btns"><div class="seg" role="group" aria-label="logits 범위">
+      <button data-l="last" aria-pressed="true">마지막 위치 logits만</button><button data-l="full" aria-pressed="false">모든 위치 logits</button>
+    </div></div>
+    <div class="scroll"><svg id="c15" viewBox="0 0 760 300" width="100%" role="img" aria-label="E15 시퀀스 길이별 forward 시간"></svg></div>
+    <p class="cap">가로: 시퀀스 길이 T(로그 눈금), 세로: ms(로그 눈금). 7회 중앙값. 매 반복마다 full과 last-only를 번갈아 먼저 쟀습니다. AMD Ryzen 9 9950X, 다른 프로그램(kind 클러스터, 브라우저)이 함께 돌던 데스크톱이라 절대값보다 비율을 보세요.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>모델 · dtype</th><th style="text-align:right">240토큰 생성</th><th style="text-align:right">forward 표로 예측</th><th style="text-align:right">첫 20스텝 중앙</th><th style="text-align:right">마지막 20스텝 중앙</th></tr></thead>
+      <tbody id="t15"></tbody>
+    </table></div>
+    <p><b>캐시가 없으면 스텝 시간이 시퀀스와 함께 자랍니다.</b> GPT-2 fp32 스텝은 T=16에서 21.3ms, T=1024에서 352ms였습니다(16.5배). 240토큰 생성은 토큰 위치 32,520개를 계산했고, 캐시가 있으면 255개면 됩니다(127.5배 적음). bf16은 fp32보다 GPT-2에서 3.3배(T=16), Llama에서 1.9배 빨랐습니다(2단계 E10의 avx512_bf16). 예측은 forward 시간만 더한 값이고, 실제 루프에는 argmax와 <code>torch.cat</code>이 더 들어 있습니다.</p>
+  </div>
+  <div class="card">
+    <h3>E16. 샘플링을 정의대로: 실제 GPT-2 logits로</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>검사</th><th>결과</th><th>무엇을 말하나</th></tr></thead>
+      <tbody id="t16"></tbody>
+    </table></div>
+    <p class="cap">A · B: 프롬프트 2의 다음 토큰 분포 하나. C · D: 프롬프트 3개를 fp32 greedy로 330토큰 이어 쓴 시퀀스의 위치별 logits 1,000행. E: 50회 중앙값.</p>
+  </div>
+  <div class="card">
+    <h3>E16 · E. 한 번 호출의 비용 (어휘 50,257)</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>연산</th><th style="text-align:right">batch 1</th><th style="text-align:right">batch 64</th></tr></thead>
+      <tbody id="t16e"></tbody>
+    </table></div>
+    <p><b>top-p의 정렬이 가장 비쌉니다.</b> batch 1에서 softmax의 160배(2.57ms)입니다. 정렬 없이 top-k만 할 때는 65µs였습니다. vLLM이 top-k만 있고 CPU 동기화가 허용될 때(<code>allow_cpu_sync</code>) 정렬을 피하는 경로(<code>apply_top_k_only</code>, <code>topk_topp_sampler.py:238–240</code>)를 따로 두는 이유와 맞습니다.</p>
+  </div>
+</section>
+
+<section id="debug">
+  <div class="sec-h"><span class="sec-n">⑤</span><h2>문제 해결 과정</h2></div>
+  <div class="log">
+    <div class="row hot"><div class="t">사고</div><div><b>E16이 PC 메모리를 다 써서 데스크톱 세션이 내려갔다(2026-11-14 08:00).</b> 분포 검사에 <code>probs.expand(200_000, -1).contiguous()</code>를 썼습니다. <code>expand</code>는 메모리를 잡지 않지만 <code>contiguous()</code>가 200,000 × 50,257 × 4바이트 = <b>37.4GiB</b>를 실제로 할당했습니다. 커널 OOM 기록의 python RSS가 37.5GiB였습니다. 커널은 살아 있었고, <code>systemd-oomd</code>가 메모리 압박 63.79%로 사용자 세션을 끊었습니다. 고친 뒤에는 multinomial을 한 행에서 N번 뽑고, 지수 경주는 1,000행씩 나눠 뽑습니다. 최대 RSS는 3.3GiB입니다. 이후 모든 실험은 <code>systemd-run --scope -p MemoryMax=…</code> 안에서 돌고, 실행 전에 자원을 확인하고 메모리 사용을 따로 검토해 통과해야 실행되도록 했습니다. <span class="chip ok">재발 방지</span></div></div>
+    <div class="row hot"><div class="t">의외</div><div><b>bf16 Llama logits가 transformers와 0.78까지 달랐다.</b> fp32는 0.0이라 구조는 맞았습니다. 차이는 두 군데였습니다. ① RoPE: 저는 fp32로 돌리고 마지막에 bf16으로 바꿨고, transformers(<code>modeling_llama.py:116</code>)와 vLLM(<code>rotary_embedding/base.py:125</code>)은 cos · sin을 먼저 bf16으로 바꿔 bf16으로 곱합니다. ② softmax: transformers Llama는 fp32로 하고 bf16으로 내립니다(<code>:197</code>). 저는 bf16으로 했습니다. 둘을 맞추자 프롬프트 3개 모두 <b>0.0</b>이 됐습니다. ①은 제 리뷰에서, ②는 외부 리뷰에서 나왔습니다. <span class="chip ok">재측정 2026-11-14</span></div></div>
+    <div class="row hot"><div class="t">의외</div><div><b>bf16 GPT-2는 transformers와 새 토큰 15번째(index 14)에서 갈렸다.</b> 갈린 자리에서 제 모델의 1 · 2위 logits는 둘 다 −93.5로 정확히 같았습니다(fp32에서는 0.18 차이). transformers는 −93.0에서 「France」를, 저는 −93.5에서 「the」를 골랐습니다. 처음에는 「캐시를 쓰는 HF와 매번 전체를 다시 계산하는 내 루프의 반올림 순서 차이」를 의심했지만, 같은 자리에서 HF도 캐시 없이 「France」를 골랐습니다. 원인은 gelu였습니다(E14c). 캐시 유무로 갈리는 경우도 따로 한 번 있었습니다. 프롬프트 2의 새 토큰 6번째(index 5)에서 HF 캐시 있음과 없음이 달랐고, 캐시 없는 쪽 1 · 2위 차이가 눈금 하나(0.5)였습니다. 다만 캐시 스텝의 logits는 기록하지 않아, 캐시 경로의 어느 연산이 다르게 반올림했는지는 모릅니다. <span class="chip est">캐시 쪽 원인 미확인</span></div></div>
+    <div class="row ok"><div class="t">기각</div><div><b>진단 방법 의심: 「전체 시퀀스 logits로 본 1 · 2위가 루프가 본 값과 다를 수 있다」.</b> 루프는 마지막 위치만 계산하고(HF <code>generate</code>는 <code>logits_to_keep=1</code>), 진단은 전체를 계산했습니다. 같은 접두에서 둘을 비교하니 제 모델과 HF 모두 비트 단위로 같았습니다. 진단은 유효합니다.</div></div>
+    <div class="row hot"><div class="t">수정</div><div><b>「요청을 하나 더 넣으면 첫 요청의 토큰이 바뀐다(200/200)」는 틀린 결론이었다.</b> 검토에서 짚었습니다. 실험이 B를 A <b>앞에</b> 넣어 A를 1행으로 옮겼던 것입니다. 생성기 하나를 같이 쓰면 A의 난수는 「한 줄로 늘어선 난수열에서 A의 행 자리」입니다. B를 뒤에 붙이면 0/200, 앞에 넣으면 200/200 바뀌었습니다. 요청마다 생성기를 따로 두면 둘 다 0/200입니다. vLLM GPU 샘플러는 난수를 (요청 시드, 위치, 토큰 id)의 해시로 만들어 배치 안 자리와 무관하게 합니다(③ 6/6).</div></div>
+    <div class="row ok"><div class="t">확인</div><div><b>top-p를 위에서부터 vs 아래에서부터 쓰면 p=0.99에서 1,000행 중 215행이 달랐다.</b> 정확한 산수에서는 같은 규칙입니다. 확률 50,257개를 반대 끝부터 누적하는 fp32 반올림을 의심해 같은 행을 fp64로 다시 계산하니 0행(p=0.9에서 한 행은 남긴 개수는 같고 고른 토큰만 다름)이 됐습니다(E16c). 그 한 행처럼, 경계에 같은 logit이 여럿이면 정확한 산수에서도 두 방식이 서로 다른 토큰을 남길 수 있습니다. vLLM은 아래에서부터 쓰는 쪽(<code>topk_topp_sampler.py:252–258</code>)이라, 가장자리 토큰 몇 개가 위에서부터 쓴 구현과 다를 수 있습니다.</div></div>
+    <div class="row hot"><div class="t">결함</div><div><b>top-p 구현이 bf16에서 p만큼의 확률을 남기지 못했다.</b> 마일스톤 리뷰가 찾았습니다. 균등한 bf16 logits 50,257개에 p=0.9를 주면 확률 0.896만 남았고, p=1에서도 124개를 지웠고, fp16에서 아주 작은 p는 전부를 지워 NaN이 됐습니다. 누적합을 입력 dtype(bf16)으로 하면 합이 커질수록 작은 확률이 더해지지 않기 때문입니다. 확률과 누적합을 fp32 이상으로 하고, 「앞 토큰까지의 합」을 cumsum − probs 대신 한 칸 민 누적합으로 바꾸고, 1위는 항상 남기고, p=1은 그대로 통과시켰습니다. 균등 bf16 p=0.9는 이제 45,232개(⌈0.9 × 50,257⌉)를 남깁니다. E16의 행은 fp32라 결과는 D의 p=0.99 한 행(216 → 215)만 바뀌었습니다. <span class="chip ok">수정 2026-11-14</span></div></div>
+    <div class="row ok"><div class="t">확인</div><div><b>multinomial의 TV가 순수 잡음의 상위 5%에 있었다.</b> 이 값은 한 행에서 20만 번 뽑는 bulk 경로였습니다. 시드 20개로 다시 재니(E16b) 시드 1이 20개 중 가장 컸고, 중앙값 0.00349가 잡음 중앙값 0.00354와 같아 우연이었습니다. 이후 마일스톤 리뷰가 「이 검사는 생성에 쓰는 helper(행마다 하나씩 뽑기)와 커널 경로가 다르다」고 지적해, helper를 1,000행씩 나눠 따로 검사했습니다. TV 0.00366으로, 잡음 200회 중 82회가 더 컸습니다.</div></div>
+  </div>
+</section>
+
+<section id="qa">
+  <div class="sec-h"><span class="sec-n">⑥</span><h2>면접 Q&amp;A</h2></div>
+  <div class="btns"><button id="qaopen">모두 펼치기</button><button id="qaclose">모두 접기</button></div>
+  <div style="display:grid;gap:10px" id="qalist"></div>
+</section>
+
+<section id="try">
+  <div class="sec-h"><span class="sec-n">⑦</span><h2>직접 해보기</h2></div>
+  <div class="card">
+    <pre>VIRTUAL_ENV=.venvs/lab uv pip install transformers==5.23.0 safetensors
+# 모델 두 개를 ~/.cache/huggingface/hub 에 받아 둡니다 (리비전은 results/e14_match_hf.json)
+.venvs/lab/bin/python -c "from huggingface_hub import snapshot_download as d; d('openai-community/gpt2'); d('HuggingFaceTB/SmolLM2-135M')"
+# 모든 실험은 메모리 상한 안에서 (넘치면 이 스크립트만 죽는다)
+run() { systemd-run --user --scope -q -p MemoryMax=8G -p MemorySwapMax=0 .venvs/lab/bin/python "$@"; }
+run stage3/e14_match_hf.py > results/e14_match_hf.json             # 약 15초
+run stage3/e14b_bf16_divergence.py > results/e14b_bf16_divergence.json
+run stage3/e14c_gpt2_conv1d_layout.py > results/e14c_gpt2_conv1d_layout.json
+run stage3/e15_generate_nocache.py > results/e15_generate_nocache.json   # 약 75초
+run stage3/e16_sampling.py > results/e16_sampling.json               # 약 3분, 최대 RSS 3.3GiB</pre>
+    <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li><code>models.py</code>의 GPT-2에서 <code>F.gelu(…, approximate="tanh")</code>를 <code>gelu_new</code> 식으로 바꾸고 E14를 다시 돌려 보세요. bf16 GPT-2의 32토큰 greedy가 끝까지 같아질까요?</li>
+      <li>Llama의 <code>causal_attention(…, softmax_dtype=torch.float32)</code>를 빼면 bf16 차이가 얼마로 돌아가나요? RoPE만 fp32로 돌렸을 때와 나눠서 재 보세요.</li>
+      <li>E15의 GPT-2를 T=1025로 돌리면 무슨 일이 생기나요? (학습된 위치 표는 1,024칸입니다.) Llama는 왜 같은 문제가 없나요?</li>
+      <li>E16 F를 vLLM 방식으로 바꿔 보세요. 난수를 생성기 대신 (시드, 위치, 토큰 id)의 해시로 만들면 A를 어느 행에 두어도 같은 토큰이 나오나요?</li>
+    </ol>
+  </div>
+  <p class="cap">다음: 4단계 KV 캐시 직접 구현. E15의 32,520 대 255가 실제 시간으로 얼마가 되는지, prefill과 decode를 나눠 잽니다.</p>
+</section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function txt(p,x,y,s,a){const t=el('text',Object.assign({x,y},a||{}),p);t.textContent=s;return t}
+const tip=document.getElementById('tip');
+function hover(node,label){node.addEventListener('pointermove',e=>{tip.hidden=false;tip.textContent=label;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'});node.addEventListener('pointerleave',()=>tip.hidden=true)}
+
+const R={ // results/e14*, e15, e16* (2026-11-14, after the stage 3 review fixes)
+ e14:[['GPT-2 · fp32',124439808,[6.103515625e-05,5.340576171875e-05,0.0001220703125],[129.87,154.60,323.37],'3/3 같음'],
+      ['GPT-2 · bf16',124439808,[1,1,2],[130,155,324],'2/3에서 새 토큰 15번째(index 14)부터 갈림'],
+      ['SmolLM2 (Llama) · fp32',134515008,[0,0,0],[24.89,31.27,36.31],'3/3 같음'],
+      ['SmolLM2 (Llama) · bf16',134515008,[0,0,0],[24.88,31.38,36.25],'3/3 같음']],
+ e14c:[['Linear (out,in) + F.gelu — 지금 모델',742485,'1.0 · 1.0 · 2.0'],['Conv1D식 addmm (in,out) + F.gelu',742485,'1.0 · 1.0 · 2.0'],['Linear (out,in) + gelu_new',0,'0'],['Conv1D식 addmm (in,out) + gelu_new',0,'0']],
+ e15:{T:[16,32,64,128,256,512,1024],
+  gpt2_float32:{full:[25.905,38.538,45.118,59.256,83.132,142.12,416.402],last:[21.295,25.49,30.383,39.227,57.822,102.796,352.106],loop:[9.232,9.689,23.3,59.92]},
+  gpt2_bfloat16:{full:[6.375,8.74,11.137,14.19,24.576,42.037,140.953],last:[6.376,8.694,11.02,13.58,19.861,32.691,123.887],loop:[3.912,3.357,9.07,22.21]},
+  smollm2_float32:{full:[27.28,39.725,44.119,62.255,99.401,187.217,639.222],last:[23.15,28.629,34.195,48.557,78.055,155.606,582.384],loop:[12.346,12.143,27.42,74.84]},
+  smollm2_bfloat16:{full:[12.015,14.776,21.959,30.227,43.716,73.801,340.211],last:[11.872,14.867,21.659,29.391,41.871,67.212,331.889],loop:[7.866,6.978,16.47,46.16]}},
+ e16e:[['softmax',16.0,96.2],['top-k 50 (threshold, 정렬 없음)',65.2,413.6],['top-p 0.9 (정렬)',2567.9,18324.3],['multinomial 1개 뽑기',630.3,38290.6],['지수 경주 1개 뽑기',621.4,38089.0],['greedy argmax',22.2,169.9]]
+};
+
+/* ② architecture */
+const A={
+ gpt2:{read:[['층',12],['hidden',768],['헤드',"12 (Q=K=V)"],['어휘','50,257'],['위치','학습된 표 1,024칸']],
+  boxes:[['임베딩 wte + 위치 wpe',0,'위치마다 학습된 벡터를 더함 · models.py:74–75'],['LayerNorm (평균·분산)',1,'nn.LayerNorm · models.py:46'],['c_attn: Q·K·V 한 번에 (bias 있음)',1,'HF Conv1D (in,out) → 로드 때 전치 · models.py:96–97'],['인과 attention (12헤드)',0,'softmax는 입력 dtype 그대로 (HF GPT-2와 같음) · models.py:28'],['잔차 더하기',0,''],['LayerNorm',1,'models.py:49'],['MLP: 768→3072 → gelu(tanh) → 768',1,'F.gelu(approximate="tanh") · HF는 gelu_new 단계별 · models.py:59'],['잔차 더하기',0,''],['마지막 LayerNorm → wteᵀ (가중치 공유)',1,'lm_head = 임베딩 전치 · models.py:81']]},
+ llama:{read:[['층',30],['hidden',576],['헤드',"Q 9 · K/V 3 (GQA)"],['어휘','49,152'],['위치','RoPE θ=100,000']],
+  boxes:[['임베딩 (위치 벡터 없음)',0,'위치는 attention 안에서 RoPE로 · models.py:178'],['RMSNorm (평균 빼지 않음, fp32로 정규화)',1,'models.py:107–116'],['q/k/v_proj 따로 (bias 없음)',1,'K·V는 3헤드 · models.py:142–144'],['RoPE로 Q·K 회전 → K·V 3배 복제 → attention',1,'cos·sin을 입력 dtype으로 · softmax fp32 · models.py:157–161'],['잔차 더하기',0,''],['RMSNorm',1,'models.py:146'],['MLP: SwiGLU silu(gate)·up → down',1,'576→1536→576 · models.py:164'],['잔차 더하기',0,''],['마지막 RMSNorm → lm_head (설정에 따라 공유)',1,'tie_word_embeddings=true · models.py:174–185']]}
+};
+let am='gpt2';
+function drawArch(){
+  const s=document.getElementById('asvg');s.innerHTML='';const a=A[am];const paper=css('--paper'),line=css('--line'),acc=css('--accent'),soft=css('--accent-soft');
+  const x=200,w=400,h=34,g=8;
+  a.boxes.forEach(([label,diff,where],i)=>{const y=10+i*(h+g);
+    const r=el('rect',{x,y,width:w,height:h,rx:6,fill:diff?soft:paper,stroke:diff?acc:line,'stroke-width':diff?2:1.2},s);
+    txt(s,x+w/2,y+22,label,{'text-anchor':'middle',class:'lab'});if(where)hover(r,where);
+    if(i<a.boxes.length-1)el('line',{x1:x+w/2,x2:x+w/2,y1:y+h,y2:y+h+g,stroke:line,'stroke-width':2},s)});
+  const by0=10+1*(h+g),by1=10+8*(h+g)-g;el('path',{d:`M${x-14},${by0} L${x-24},${by0} L${x-24},${by1} L${x-14},${by1}`,fill:'none',stroke:css('--muted'),'stroke-width':1.2},s);
+  txt(s,x-30,(by0+by1)/2,'× '+a.read[0][1]+'층',{'text-anchor':'end',class:'lab'});
+  document.getElementById('aread').innerHTML=a.read.map(([k,v])=>`<span>${k} <b>${v}</b></span>`).join('');
+}
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{am=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawArch()}));
+
+/* ③ vLLM steps */
+const S=[
+ {k:'1/6 · GPT-2 가중치 로드',t:'Conv1D 가중치를 로드할 때 전치한다',d:'HF GPT-2는 Conv1D라 가중치가 (in, out)입니다. vLLM도 제 코드처럼 로드할 때 한 번 전치해 Linear 모양으로 바꿉니다. E14c에서 이 배치 차이는 bf16 결과를 원소 하나도 바꾸지 않았습니다.',w:'vllm/model_executor/models/gpt2.py:249–260',c:'        # HF\'s GPT-2 uses Conv1D instead of Linear, so its 2D weights are\n        # stored transposed relative to what vLLM expects.\n        for name, loaded_weight in weights:\n            if name.endswith(".weight") and any(\n                proj in name for proj in ("c_attn", "c_proj", "c_fc")\n            ):\n                loaded_weight = loaded_weight.t()\n            yield name, loaded_weight'},
+ {k:'2/6 · Llama attention',t:'qkv를 한 번에 곱하고 나눈 뒤 RoPE',d:'vLLM Llama는 q·k·v 투영을 행렬곱 하나(QKVParallelLinear)로 합치고 크기대로 나눕니다. GQA라 K·V 쪽이 작습니다. 그다음 RoPE를 Q·K에만 적용하고 attention 백엔드로 넘깁니다. 제 코드는 투영을 세 번 따로 합니다. 결과는 같고 행렬곱 수만 다릅니다.',w:'vllm/model_executor/models/llama.py:229–232',c:'        qkv, _ = self.qkv_proj(hidden_states)\n        q, k, v = qkv.split([self.q_size, self.kv_size, self.kv_size], dim=-1)\n        q, k = self.rotary_emb(positions, q, k)\n        attn_output = self.attn(q, k, v)'},
+ {k:'3/6 · RoPE의 dtype',t:'cos·sin 캐시를 쿼리 dtype으로 바꾼다',d:'cos·sin 표는 미리 만들어 두고, 쿼리와 dtype이 다르면 쿼리 dtype(bf16)으로 바꿔 둡니다. 기본 경로는 bf16으로 곱합니다(enable_fp32_compute를 켜면 fp32). 제가 처음 fp32로 돌렸던 것이 bf16 Llama 차이의 절반이었습니다.',w:'vllm/model_executor/layers/rotary_embedding/base.py:125 · common.py:134–146',c:'        cos_sin_cache = cos_sin_cache.to(query.device, dtype=query.dtype)'},
+ {k:'4/6 · gelu_new',t:'CPU에서는 HF와 같은 단계별 식',d:'GPT-2의 activation_function은 "gelu_new"이고, vLLM의 NewGELU는 x86 CPU에서 forward_native, 곧 HF와 같은 다항식을 연산 하나씩 계산합니다. GPU에서는 C++ 커널(torch.ops._C.gelu_new)을 씁니다. E14c에서 이 식으로 바꾸자 bf16 GPT-2가 HF와 비트 단위로 같아졌습니다.',w:'vllm/model_executor/layers/activation.py:568–571 · 581–584',c:'    def forward_native(self, x: torch.Tensor) -> torch.Tensor:\n        c = math.sqrt(2.0 / math.pi)\n        return 0.5 * x * (1.0 + torch.tanh(c * (x + 0.044715 * torch.pow(x, 3.0))))\n\n    def forward_cpu(self, x: torch.Tensor) -> torch.Tensor:\n        ...\n        return self.forward_native(x)'},
+ {k:'5/6 · top-k · top-p',t:'오름차순 정렬, 아래에서부터 누적',d:'top-k는 「k번째 값보다 작으면 제거」라 동점은 모두 남습니다(제 top_k_threshold와 같음). bf16 GPT-2 logits 1,000행 중 959행에서 top-k 50이 50개보다 많이 남겼습니다(중앙 64개, 최대 158개, E16 C). fp32에서는 0행이었습니다. top-p는 아래에서부터 누적해 1−p 이하를 지웁니다. 위에서부터 쓴 식과 fp32 반올림만큼 다릅니다(E16c).',w:'vllm/v1/sample/ops/topk_topp_sampler.py:242–262',c:'    logits_sort, logits_idx = logits.sort(dim=-1, descending=False)\n    if k is not None:\n        top_k_mask = logits_sort.size(1) - k.to(torch.long)\n        top_k_mask = logits_sort.gather(1, top_k_mask.unsqueeze(dim=1))\n        top_k_mask = logits_sort < top_k_mask\n        logits_sort.masked_fill_(top_k_mask, -float("inf"))\n    if p is not None:\n        probs_sort = logits_sort.softmax(dim=-1)\n        probs_sum = torch.cumsum(probs_sort, dim=-1, out=probs_sort)\n        top_p_mask = probs_sum <= 1 - p.unsqueeze(dim=1)\n        top_p_mask[:, -1] = False'},
+ {k:'6/6 · 뽑기와 시드',t:'Gumbel-max, 난수는 (시드, 위치, 토큰)의 해시',d:'vLLM GPU 샘플러는 logits에 Gumbel 잡음을 더해 argmax합니다. 이는 지수 경주 argmax(p/E)와 같은 식입니다. 잡음은 생성기에서 차례로 꺼내지 않고, 요청 시드 · 위치 · 토큰 id의 해시(murmur3)로 만듭니다. 그래서 배치에 다른 요청이 앞에 오든 뒤에 오든 같은 요청은 같은 토큰을 뽑습니다. E16 F의 「요청별 생성기」와 같은 성질입니다.',w:'vllm/v1/worker/gpu/sample/gumbel.py:172 · 205 · 210',c:'            u = murmur3_uniform32(seed, pos, keys)\n            gumbel_noise = -tl.log(-_log1p_neg_stable(u))\n        logits = tl.where(mask, logits + gumbel_noise, float("-inf"))\n\n    return tl.max(logits, axis=0, return_indices=True)'}
+];
+let fi=0;const fk=document.getElementById('fk'),ft=document.getElementById('ft'),fd=document.getElementById('fd'),fw=document.getElementById('fw');
+function drawFlow(){const s=S[fi];fk.textContent=s.k;ft.textContent=s.t;fd.textContent=s.d;fw.textContent=s.w;document.getElementById('fcode').textContent=s.c}
+document.getElementById('fnext').onclick=()=>{fi=Math.min(S.length-1,fi+1);drawFlow()};
+document.getElementById('fprev').onclick=()=>{fi=Math.max(0,fi-1);drawFlow()};
+document.getElementById('ffirst').onclick=()=>{fi=0;drawFlow()};
+
+/* ④ */
+let lmode='last';
+function c15(){const s=document.getElementById('c15');s.innerHTML='';const X0=70,X1=600,Y0=20,Y1=250,line=css('--line');
+  const sx=T=>X0+(Math.log2(T)-4)/6*(X1-X0),sy=v=>Y1-(Math.log10(v)-Math.log10(5))/(Math.log10(800)-Math.log10(5))*(Y1-Y0);
+  R.e15.T.forEach(T=>{el('line',{x1:sx(T),x2:sx(T),y1:Y0,y2:Y1,stroke:line,'stroke-width':0.6},s);txt(s,sx(T),Y1+16,T,{'text-anchor':'middle'})});
+  [5,10,20,50,100,200,500].forEach(v=>{el('line',{x1:X0,x2:X1,y1:sy(v),y2:sy(v),stroke:line,'stroke-width':0.6},s);txt(s,X0-8,sy(v)+4,v,{'text-anchor':'end'})});
+  txt(s,X0-8,Y0-6,'ms',{'text-anchor':'end'});txt(s,X1,Y1+32,'시퀀스 길이 T',{'text-anchor':'end'});
+  const ser=[['gpt2_float32','GPT-2 fp32',css('--s3'),''],['gpt2_bfloat16','GPT-2 bf16',css('--s1'),''],['smollm2_float32','SmolLM2 fp32',css('--s2'),'5 4'],['smollm2_bfloat16','SmolLM2 bf16',css('--s4'),'5 4']];
+  const ends=[];
+  ser.forEach(([k,lab,c,dash],j)=>{const v=R.e15[k][lmode];const d=v.map((y,i)=>`${i?'L':'M'}${sx(R.e15.T[i])},${sy(y)}`).join(' ');
+    el('path',{d,fill:'none',stroke:c,'stroke-width':2.2,'stroke-dasharray':dash},s);
+    v.forEach((y,i)=>{const p=el('circle',{cx:sx(R.e15.T[i]),cy:sy(y),r:4,fill:c},s);hover(p,`${lab} · T=${R.e15.T[i]}: ${y} ms`)});
+    ends.push([sy(v[v.length-1]),lab,c])});
+  ends.sort((a,b)=>a[0]-b[0]);let prev=-1e9;   // keep end labels at least 15px apart
+  ends.forEach(([y,lab,c])=>{const yy=Math.max(y+4,prev+15);prev=yy;txt(s,X1+10,yy,lab,{class:'lab',style:`fill:${c}`})});}
+document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{lmode=b.dataset.l;document.querySelectorAll('[data-l]').forEach(x=>x.setAttribute('aria-pressed',x===b));c15()}));
+function tables(){
+  document.getElementById('t14').innerHTML=R.e14.map(([n,p,d,s,g])=>`<tr><td>${n}</td><td class="num">${p.toLocaleString()}</td><td class="num${d.every(x=>x===0)?' zero':''}">${d.map(x=>x===0?'0.0':x<0.01?x.toExponential(1):x.toFixed(1)).join(' · ')}</td><td class="num">${s.map(x=>x.toFixed(0)).join(' · ')}</td><td>${g}</td></tr>`).join('');
+  document.getElementById('t14c').innerHTML=R.e14c.map(([n,c,m])=>`<tr><td>${n}</td><td class="num${c===0?' zero':''}">${c.toLocaleString()} / 1,557,967</td><td class="num">${m}</td></tr>`).join('');
+  const L={gpt2_float32:'GPT-2 · fp32',gpt2_bfloat16:'GPT-2 · bf16',smollm2_float32:'SmolLM2 · fp32',smollm2_bfloat16:'SmolLM2 · bf16'};
+  document.getElementById('t15').innerHTML=Object.keys(L).map(k=>{const l=R.e15[k].loop;return `<tr><td>${L[k]}</td><td class="num">${l[0].toFixed(2)} s</td><td class="num">${l[1].toFixed(2)} s</td><td class="num">${l[2]} ms</td><td class="num">${l[3]} ms</td></tr>`}).join('');
+  const rows=[
+   ['A · 분포 검사 (top-k 50, 20만 번)','helper multinomial TV 0.00366 · 지수 경주 0.00420 · bulk multinomial 0.00391. 순수 잡음 200회: 중앙 0.00354 · 95% 0.00479. 각 값보다 큰 잡음: 82 · 36 · 54회','셋 다 잡음 범위 안입니다. 한 번씩 뽑은 일관성 검사이고 적합도 검정은 아닙니다'],
+   ['B · temperature','t=0.3: 1위 확률 0.743, top-p 0.9 후보 2개 · t=1.0: 0.293, 830개 · t=1.5: 0.047, 9,665개','t가 1을 넘으면 꼬리가 급격히 커집니다. top-p 후보 수가 t=1.0→1.5에서 11.6배'],
+   ['C · top-k 동점','[5,4,3,3,3,1], k=3: threshold 5개 · 정확히 k 3개. 실제 1,000행에서 top-k 50이 50개보다 많이 남긴 행: fp32 0 · bf16 959 (중앙 64개, 최대 158개)','bf16에서는 threshold 방식(vLLM)이 대부분의 행에서 k개보다 많이 남깁니다'],
+   ['D · top-p 두 방식 (E16c)','다른 행: p=0.9 8 · 0.95 31 · 0.99 215 (최대 6토큰). fp64로는 1 · 0 · 0','같은 규칙이고, 차이는 대부분 fp32 누적합 반올림입니다. fp64에 남은 1행은 남긴 개수가 같고 고른 토큰만 다릅니다(경계 동점으로 추정)'],
+   ['F · 시드와 배치 (200회)','생성기 공유: A 뒤에 B 0 · B 뒤에 A 200 / 요청별 생성기: 0 · 0','공유 난수열에서는 배치 안 자리가 토큰을 바꿉니다']];
+  document.getElementById('t16').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+  document.getElementById('t16e').innerHTML=R.e16e.map(([n,a,b])=>`<tr><td>${n}</td><td class="num">${a>=1000?(a/1000).toFixed(2)+' ms':a.toFixed(1)+' µs'}</td><td class="num">${b>=1000?(b/1000).toFixed(1)+' ms':b.toFixed(1)+' µs'}</td></tr>`).join('');
+}
+const QA=[
+ ['GPT-2와 Llama의 구조 차이를 말해 보라','정규화(LayerNorm → RMSNorm), 위치(학습된 위치 벡터 → RoPE), MLP(GELU 4배 확장 → SwiGLU 게이트), attention(MHA → GQA), bias 유무입니다. 블록의 뼈대(정규화 → attention → 잔차 → 정규화 → MLP → 잔차)는 같습니다. SmolLM2-135M은 30층 · hidden 576 · Q 9헤드 · K/V 3헤드입니다.','models.py · ②'],
+ ['직접 짠 모델이 맞는지 어떻게 검증했나?','같은 가중치로 transformers(eager)와 세 단계로 비교했습니다. logits 최대 차이, 위치별 argmax, 32토큰 greedy 이어쓰기입니다. fp32에서는 두 모델 모두 이어쓰기가 같았고, Llama는 logits 차이가 0.0이었습니다. bf16에서 Llama는 연산별 정밀도를 맞춘 뒤 비트 단위로 같아졌고, GPT-2는 gelu를 HF식으로 바꾼 변형에서만 같습니다(기본 모델은 원소별 최대 5눈금 차이).','E14 · E14c'],
+ ['bf16에서 같은 모델인데 출력이 달라지는 이유는?','연산마다 어느 정밀도로 계산하느냐가 다르기 때문입니다. Llama는 RoPE를 fp32로 돌리느냐, softmax를 fp32로 하느냐, GPT-2는 gelu를 한 번에 하느냐 단계별로 하느냐에서 logits가 몇 눈금씩 달라졌습니다. logits가 −90 근처인 GPT-2는 bf16 눈금이 0.5라, 1 · 2위가 동점이 되는 일이 127위치 중 16번 있었습니다. 동점이면 한 눈금 차이가 다음 토큰을 바꿉니다.','E14 · E14b · E14c'],
+ ['KV 캐시가 없으면 얼마나 손해인가?','스텝마다 전체를 다시 계산해 스텝 시간이 길이와 함께 자랍니다. GPT-2 fp32에서 T=16이 21ms, T=1024가 352ms였습니다. 240토큰 생성에 토큰 위치 32,520개를 계산했고, 캐시가 있으면 255개입니다. 대신 캐시는 메모리를 씁니다(4단계).','E15'],
+ ['top-p는 어떻게 구현하나? 비용은?','확률을 정렬해 누적합이 p에 닿을 때까지 남깁니다. vLLM은 오름차순으로 정렬해 아래에서부터 1−p 이하를 지웁니다. 정렬이 비싸 batch 1에서 2.57ms로 softmax의 160배였습니다. 위에서부터와 아래에서부터는 fp32 누적합 반올림 때문에 p=0.99에서 1,000행 중 215행이 달랐고, fp64로는 같았습니다.','E16 · E16c · topk_topp_sampler.py:242–262'],
+ ['시드를 고정했는데 배치에 따라 결과가 바뀐다면?','난수를 배치 전체가 한 생성기에서 꺼내 쓰면, 요청의 배치 안 자리가 바뀔 때 다른 난수를 받습니다(앞에 요청이 하나 끼면 200/200 바뀜). 요청별 생성기나 vLLM처럼 (시드, 위치, 토큰 id) 해시로 난수를 만들면 자리와 무관해집니다.','E16 F · gumbel.py:205'],
+ ['multinomial 말고 어떻게 뽑을 수 있나?','지수 경주 argmax(p_i / E_i), E_i ~ Exp(1)입니다. 독립 지수분포 중 가장 작은 E_i/p_i가 확률 p_i로 이깁니다. log를 취하면 Gumbel-max(logits + Gumbel 잡음의 argmax)와 같습니다. 정렬이나 누적합 없이 argmax 하나라 GPU에서 병렬로 하기 쉽습니다. 20만 번 뽑기에서 multinomial과 마찬가지로 잡음 범위 안이었습니다.','E16 A · sampling.py']
+];
+document.getElementById('qalist').innerHTML=QA.map(q=>`<details><summary>${q[0]}</summary><div class="ans"><p>${q[1]}</p><p class="basis">근거: ${q[2]}</p></div></details>`).join('');
+document.getElementById('qaopen').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=true);
+document.getElementById('qaclose').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=false);
+function all(){drawArch();drawFlow();c15();tables()}
+all();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+new MutationObserver(all).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>

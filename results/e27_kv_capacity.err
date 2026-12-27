@@ -1,0 +1,2 @@
+run: stage13/e27_kv_capacity.py snapshot=e8c1cf10142cd03d9c6d70209ad3baa5c96670a3fd12d43abee1ad61ba1ffbfa spec={"script": "stage13/e27_kv_capacity.py", "argv": [], "mem": "12G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 37G, swap free 2G, load 1.27 1.30 1.44

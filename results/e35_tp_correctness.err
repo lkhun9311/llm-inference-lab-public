@@ -1,0 +1,18 @@
+run: stage18/e35_tp_correctness.py snapshot=4ea1f83c6b938e348be44d6d0e73f8419be075b71a3b57afd58b2b7a02cfb076 spec={"script": "stage18/e35_tp_correctness.py", "argv": [], "mem": "6G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 43G, swap free 0G, load 3.54 3.44 3.15
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+gpt2 1 [True, True, True] [4.57763671875e-05, 5.340576171875e-05, 9.1552734375e-05]
+[Gloo] Rank 1 is connected to 1 peer ranks. Expected number of connected peer ranks is : 1
+[Gloo] Rank 0 is connected to 1 peer ranks. Expected number of connected peer ranks is : 1
+gpt2 2 [True, True, True] [5.340576171875e-05, 6.866455078125e-05, 0.0001220703125]
+[Gloo] Rank 0 is connected to 3 peer ranks. Expected number of connected peer ranks is : 3
+[Gloo] Rank 1 is connected to 3 peer ranks. Expected number of connected peer ranks is : 3
+[Gloo] Rank 2 is connected to 3 peer ranks. Expected number of connected peer ranks is : 3
+[Gloo] Rank 3 is connected to 3 peer ranks. Expected number of connected peer ranks is : 3
+gpt2 4 [True, True, True] [4.57763671875e-05, 5.7220458984375e-05, 0.000152587890625]
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+smollm2_135m 1 [True, True, True] [0.0, 0.0, 0.0]
+[Gloo] Rank 0 is connected to 2 peer ranks. Expected number of connected peer ranks is : 2
+[Gloo] Rank 1 is connected to 2 peer ranks. Expected number of connected peer ranks is : 2
+[Gloo] Rank 2 is connected to 2 peer ranks. Expected number of connected peer ranks is : 2
+smollm2_135m 3 [True, True, True] [0.00010013580322265625, 0.00013446807861328125, 0.000225067138671875]

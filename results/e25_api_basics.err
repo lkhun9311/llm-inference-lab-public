@@ -1,0 +1,3 @@
+run: stage13/e25_api_basics.py snapshot=a4e6cd4ef993a7615a44699679d0f4e213a5d0fa0efb5fb5d46fca1a75b1309e spec={"script": "stage13/e25_api_basics.py", "argv": [], "mem": "4G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 31G, swap free 2G, load 1.17 1.39 1.53
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 29959.31it/s]

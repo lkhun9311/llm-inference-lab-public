@@ -1,0 +1,344 @@
+<title>LLM 추론 4단계 · KV 캐시</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a lab notebook — one reading column, wide figures that break out of it, sticky section rail on top */
+:root{
+  --bg:#f5f6f3; --paper:#ffffff; --ink:#18212b; --muted:#5b6672; --line:#d9ded8;
+  --accent:#0b6e6e; --accent-soft:#dcefed; --hot:#b4442c; --hot-soft:#f7e3dd; --warn:#8a6100;
+  --s1:#0b6e6e; --s2:#b4442c; --s3:#4c5fb0; --s4:#7a8a3a;
+  --code-bg:#eef1ec;
+  --f-body:"IBM Plex Sans KR",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7;padding-inline:16px;padding-block:0 64px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:40px}
+header.hero{padding-top:36px;display:grid;gap:12px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0;text-wrap:balance}
+h3{font-size:16.5px;margin:0}
+p{margin:0;max-width:66ch}
+.lede{font-size:17px;color:var(--muted)}
+nav.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding-block:8px;margin-inline:-16px;padding-inline:16px}
+nav.rail a{font-size:13.5px;white-space:nowrap;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px}
+nav.rail a:hover,nav.rail a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+section{display:grid;gap:16px;scroll-margin-top:56px}
+.sec-h{display:flex;gap:12px;align-items:baseline}
+.sec-n{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-weight:600}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.term{display:grid;gap:4px}
+.term b{font-size:15px}
+.term span{color:var(--muted);font-size:14px}
+code,kbd{font-family:var(--f-mono);font-size:.88em;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--f-mono);font-size:13px;line-height:1.6;background:var(--code-bg);border-radius:8px;padding:14px;margin:0;overflow-x:auto}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.cap{font-size:13px;color:var(--muted)}
+.chip{font-family:var(--f-mono);font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.chip.real{color:var(--accent)} .chip.est{color:var(--warn)} .chip.src{color:var(--muted)} .chip.ok{color:var(--accent)}
+.scroll{overflow-x:auto}
+.scroll table{min-width:560px}
+svg text{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+svg .lab{fill:var(--ink);font-family:var(--f-body);font-size:12.5px}
+.readout{font-family:var(--f-mono);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+input[type=range]{accent-color:var(--accent)}
+@media (max-width:720px){.flow{grid-template-columns:1fr}}
+.stepnote{display:grid;gap:8px;align-content:start}
+.stepnote .k{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.stepnote .where{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);word-break:break-all}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500}
+td.num{text-align:right;font-family:var(--f-mono)}
+td.zero{color:var(--accent);font-weight:600}
+.log{display:grid;gap:12px}
+.log .row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;border-left:3px solid var(--line);padding-left:12px}
+.log .row.hot{border-left-color:var(--hot)}
+.log .row.ok{border-left-color:var(--accent)}
+.log .t{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:3px}
+@media (max-width:520px){.log .row{grid-template-columns:1fr;gap:2px}}
+details{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details summary{cursor:pointer;font-weight:600;list-style:none}
+details summary::before{content:"Q ";font-family:var(--f-mono);color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .ans{display:grid;gap:8px}
+details .basis{font-size:13.5px;color:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-family:var(--f-mono);font-size:12px;padding:5px 8px;border-radius:6px;z-index:20;transform:translate(10px,-120%)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">LLM 추론 학습 · 4단계 · KV 캐시 직접 구현</div>
+  <h1>캐시는 계산을 기억으로 바꾼다 — 그리고 그 기억의 모양이 서빙을 정한다</h1>
+  <p class="lede">3단계에서 직접 짠 GPT-2와 SmolLM2(Llama)에 KV 캐시를 붙였습니다. 각 층이 이미 계산한 K·V를 기억해 두면, 다음 토큰 한 개를 만들 때 그 토큰 한 줄만 계산하면 됩니다. 문맥 1,000토큰에서 한 스텝이 <b>17~32배</b> 빨라졌고, 캐시 크기는 공식과 바이트까지 같았습니다. fp32에서는 답이 하나도 바뀌지 않았지만, bf16에서는 다시 계산한 값과 조금씩 벌어졌습니다. 배치를 키우면 같은 스텝으로 토큰을 18배 더 만들었고, 미리 최대 길이만큼 잡는 캐시는 메모리의 44%를 버렸습니다(블록 방식은 1.3%). PagedAttention이 왜 블록을 쓰는지가 여기서 나옵니다.</p>
+  <div class="readout"><span>이전 <b><a href="stage3.html" style="color:var(--accent)">3단계 LLM 직접 구현</a></b></span><span>torch <b>2.9.1+cpu · 스레드 16 · 공유 데스크톱</b></span><span>코드 <b>llm-inference-lab · stage4/</b></span></div>
+</header>
+
+<nav class="rail" aria-label="절 이동">
+  <a href="#concept">① 개념</a><a href="#steps">② 캐시 그림</a><a href="#flow">③ vLLM 코드</a><a href="#numbers">④ 수치</a><a href="#debug">⑤ 문제 해결</a><a href="#qa">⑥ 면접 Q&amp;A</a><a href="#try">⑦ 직접 해보기</a>
+</nav>
+
+<section id="concept">
+  <div class="sec-h"><span class="sec-n">①</span><h2>기초와 개념</h2></div>
+  <div class="grid2">
+    <div class="card term"><b>KV 캐시</b><span>attention에서 이전 토큰의 K·V는 다음 토큰을 만들 때 바뀌지 않습니다. 그래서 층마다 (배치, KV 헤드, 길이, 헤드 차원) 버퍼에 쌓아 두고, 새 토큰은 Q·K·V를 자기 한 줄만 계산해 버퍼 전체와 attention합니다. <code>stage4/kvcache.py</code>.</span></div>
+    <div class="card term"><b>prefill과 decode</b><span>prefill은 프롬프트 T토큰을 한 번에 계산해 캐시를 채우고 첫 토큰을 냅니다(TTFT를 정함). decode는 토큰을 하나씩 만들며 캐시를 한 줄씩 늘립니다(TPOT를 정함). 둘은 계산 모양이 다릅니다. prefill은 T×hidden 행렬곱, decode는 1×hidden 행렬곱입니다.</span></div>
+    <div class="card term"><b>캐시 크기 공식</b><span>2(K와 V) × 층 × KV 헤드 × 헤드 차원 × 토큰 × 바이트. GPT-2 fp32는 토큰당 73,728B, SmolLM2 fp32는 46,080B입니다. 층은 30 대 12로 SmolLM2가 많은데도 작은 이유는 KV 헤드가 3개(GQA)여서입니다. E18에서 공식과 할당 크기가 바이트까지 같았습니다.</span></div>
+    <div class="card term"><b>GQA와 「복제하지 않기」</b><span>Q 헤드 9개가 K·V 헤드 3개를 나눠 씁니다. 캐시는 3개분만 저장합니다. 그런데 attention 직전에 K·V를 9개로 복제하면(<code>repeat_interleave</code>) 아낀 메모리를 매 스텝 다시 만들어 씁니다. E19b에서 복제를 없앤 구현이 배치 64 fp32 decode를 3.9배 빠르게 했습니다(곱셈 모양도 함께 바뀌어 복제만의 몫은 분리하지 않음).</span></div>
+    <div class="card term"><b>배치 decode</b><span>decode 한 스텝은 계산은 적고 가중치는 전부 씁니다. 여러 요청을 한 스텝에 묶으면 같은 가중치로 여러 토큰을 만듭니다. GPT-2 bf16에서 배치 1→64로 스텝 시간은 3.5배, 토큰/초는 18배가 됐습니다(E19).</span></div>
+    <div class="card term"><b>캐시 레이아웃과 PagedAttention</b><span>요청마다 최대 길이만큼 연속 버퍼를 미리 잡으면 짧게 끝난 요청의 나머지가 버려집니다. PagedAttention은 캐시를 고정 크기 블록으로 나누고 요청마다 블록 표를 둡니다. 낭비는 요청당 마지막 블록의 빈칸(최대 15토큰)뿐입니다(E20).</span></div>
+  </div>
+</section>
+
+<section id="steps">
+  <div class="sec-h"><span class="sec-n">②</span><h2>캐시 그림: 무엇을 다시 계산하지 않는가</h2></div>
+  <div class="card">
+    <div class="btns"><div class="seg" role="group" aria-label="방식">
+      <button data-v="nocache" aria-pressed="true">캐시 없음 (3단계)</button><button data-v="cache" aria-pressed="false">KV 캐시</button><button data-v="paged" aria-pressed="false">블록(paged) 캐시</button>
+    </div>
+    <label class="cap" style="display:flex;gap:8px;align-items:center">스텝 <input type="range" id="stepr" min="1" max="8" value="3" aria-label="생성 스텝"> <b id="stepv">3</b></label></div>
+    <div class="scroll"><svg id="ksvg" viewBox="0 0 800 165" width="100%" role="img" aria-label="캐시 방식별 계산 그림"></svg></div>
+    <div class="readout" id="kread"></div>
+    <p class="cap">프롬프트 4토큰 뒤 스텝 n의 모습. 진한 칸 = 이번 스텝에 계산하는 위치, 옅은 칸 = 캐시에서 읽기만 하는 K·V, 빗금 = 잡아 두었지만 비어 있는 칸.</p>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="sec-h"><span class="sec-n">③</span><h2>vLLM은 캐시를 어떻게 다루나</h2></div>
+  <div class="card flow">
+    <div class="stepnote" aria-live="polite">
+      <div class="k" id="fk"></div><h3 id="ft"></h3><p id="fd"></p><div class="where" id="fw"></div>
+      <div class="btns"><button id="fprev">이전</button><button id="fnext" class="primary">다음</button><button id="ffirst">처음</button></div>
+    </div>
+    <pre id="fcode" aria-label="코드 발췌"></pre>
+  </div>
+  <p class="cap">코드 기준: vLLM upstream <code>4b88a438fb</code>(v0.34.0rc0-470), Apache-2.0.</p>
+</section>
+
+<section id="numbers">
+  <div class="sec-h"><span class="sec-n">④</span><h2>수치: 이 PC에서 잰 값</h2></div>
+  <div class="card">
+    <h3>E17. 캐시를 써도 답이 같은가 (64토큰 greedy, 프롬프트 3개)</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>모델 · dtype</th><th>캐시 vs 캐시 없음</th><th>캐시 vs HF(use_cache)</th><th style="text-align:right">스텝별 logits 최대 차이</th><th style="text-align:right">top-1 일치</th></tr></thead>
+      <tbody id="t17"></tbody>
+    </table></div>
+    <p><b>fp32에서는 두 모델 모두 64토큰이 캐시 없이 만든 것과 같았고, top-1이 189/189 스텝 일치했습니다.</b> bf16에서는 캐시로 만든 logits가 전체를 다시 계산한 값과 갈수록 벌어져, GPT-2에서 길이 64에 15.2까지 갔습니다. 그래도 top-1은 대부분(GPT-2 183/189) 같았습니다. SmolLM2 fp32 프롬프트 3에서 HF가 60토큰에서 멈춘 것은 EOS에서 멈춘 것이고, 60토큰 안에서는 같았습니다.</p>
+  </div>
+  <div class="card">
+    <h3>E17b. bf16 차이는 어디서 시작되나 (GPT-2, 프롬프트 1)</h3>
+    <div class="scroll"><svg id="c17b" viewBox="0 0 760 220" width="100%" role="img" aria-label="E17b 스텝별 차이"></svg></div>
+    <p class="cap">가로: 시퀀스 길이, 세로: 캐시 decode logits와 전체 재계산 logits의 최대 차이. 빨간 점 = top-1이 달라진 스텝.</p>
+    <p>한 토큰씩 쌓은 캐시의 K와 한 번에 prefill한 K를 층별로 비교하면 <b>0층은 같고, 1층에서 처음 달라지며(위치 19, 5곳), 2층부터는 거의 모든 decode 위치가 다릅니다.</b> 0층 K가 같고 1층 K가 다르다는 것은, 0층의 출력이나 1층의 정규화·QKV 투영 가운데 어딘가가 「한 토큰만 계산할 때」와 「한꺼번에 계산할 때」 bf16에서 다르다는 뜻이고, 그 차이가 층을 지나며 커집니다. 어느 쪽인지는 가리지 않았습니다. 임의 입력으로 같은 행을 혼자 vs 20행 안에서 곱한 <code>c_attn</code>은 bf16에서 비트까지 같았습니다(fp32는 2,113/2,304 원소 다름). <span class="chip est">위치 미특정</span></p>
+  </div>
+  <div class="card">
+    <h3>E18. prefill · decode · 캐시 없는 스텝 (batch 1)</h3>
+    <div class="btns"><div class="seg" role="group" aria-label="모델">
+      <button data-m18="gpt2_float32" aria-pressed="true">GPT-2 fp32</button><button data-m18="gpt2_bfloat16" aria-pressed="false">GPT-2 bf16</button><button data-m18="smollm2_135m_llama_float32" aria-pressed="false">SmolLM2 fp32</button><button data-m18="smollm2_135m_llama_bfloat16" aria-pressed="false">SmolLM2 bf16</button>
+    </div></div>
+    <div class="scroll"><svg id="c18" viewBox="0 0 760 280" width="100%" role="img" aria-label="E18 길이별 시간"></svg></div>
+    <p class="cap">가로: 프롬프트 길이 T 또는 문맥 길이 L(로그 눈금), 세로: ms(로그 눈금). 7회 중앙값, decode와 캐시 없음은 번갈아 먼저 쟀습니다.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>모델 · dtype</th><th style="text-align:right">L=1000 캐시 없음 / decode</th><th style="text-align:right">240토큰 생성 (중앙, 3회)</th><th style="text-align:right">캐시 바이트/토큰</th><th>토큰 동일</th></tr></thead>
+      <tbody id="t18"></tbody>
+    </table></div>
+    <p><b>decode 한 스텝은 문맥 16과 1,000에서 거의 같고, 캐시 없는 스텝은 문맥과 함께 자라 1,000에서 17~32배가 됩니다.</b> 240토큰 생성 전체로는 2.0~2.7배였습니다. 평균 문맥이 136토큰 정도라 대부분의 스텝이 짧은 문맥에서 일어나기 때문입니다. 「캐시 = 18배」라고 말하면 틀리고, 「긴 문맥일수록 이득이 커진다」가 맞습니다. 짧은 문맥에서 decode와 캐시 없음이 비슷한 것은 스텝 시간이 attention이 아니라 가중치 쪽에 있기 때문으로 보입니다. <span class="chip est">추정 · 6단계</span></p>
+  </div>
+  <div class="card">
+    <h3>E19 · E19b. 배치 decode와 GQA 복제 비용 (문맥 256)</h3>
+    <div class="scroll"><svg id="c19" viewBox="0 0 760 260" width="100%" role="img" aria-label="E19 배치별 토큰/초"></svg></div>
+    <p class="cap">가로: 배치(로그 눈금), 세로: decode 토큰/초. 실선 1회차, 점 2회차(같은 스냅샷을 다시 실행).</p>
+    <div class="scroll"><table>
+      <thead><tr><th>SmolLM2 배치</th><th style="text-align:right">fp32 복제</th><th style="text-align:right">fp32 복제 없음</th><th style="text-align:right">bf16 복제</th><th style="text-align:right">bf16 복제 없음</th></tr></thead>
+      <tbody id="t19b"></tbody>
+    </table></div>
+    <p><b>배치를 키우면 토큰/초가 크게 늘지만(GPT-2 bf16 18배), SmolLM2 fp32는 배치 64에서 오히려 떨어졌습니다(두 번 다 238~255ms).</b> 프로파일러에서 배치 32→64 사이 <code>copy_</code>가 5배(41→200ms), <code>bmm</code>이 8배로 늘었습니다. K·V를 9헤드로 복제하지 않고 「KV 헤드 하나에 Q 3개를 행으로」 곱하자 logits는 fp32 최대 차이 3e-5(bf16은 비트까지 같음)로 238.8 → 61.3ms가 됐습니다. 이 구현은 복제를 없애는 동시에 곱셈 모양도 바꾸므로, 3.9배 전부를 복제 몫이라고 말할 수는 없습니다. GQA로 아낀 캐시를 attention에서 다시 펼치는 구현은 그 이득을 깎아 먹습니다.</p>
+  </div>
+  <div class="card">
+    <h3>E20. 캐시 레이아웃 세 가지 (GPT-2 fp32)</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>레이아웃</th><th>답 (128토큰)</th><th style="text-align:right">decode ms L=64 · 256 · 512</th></tr></thead>
+      <tbody id="t20"></tbody>
+    </table></div>
+    <div class="scroll"><svg id="c20" viewBox="0 0 760 120" width="100%" role="img" aria-label="E20 64요청 메모리"></svg></div>
+    <p><b>세 레이아웃은 답이 비트까지 같았고, CPU에서 스텝 시간도 19~21ms로 비슷했습니다.</b> 차이는 메모리입니다. 길이가 32~1,024로 고르게 섞인 요청 64개(합성 분포)에서, 최대 길이를 미리 잡으면 4.83GB를 잡고 2.73GB만 써서 43.6%가 버려졌고, 16토큰 블록은 2.76GB를 잡아 1.32%만 버렸습니다. 블록 방식의 CPU 구현은 매 스텝 블록을 모아 복사(gather)합니다. GPU의 paged attention 커널은 블록을 제자리에서 읽습니다.</p>
+  </div>
+</section>
+
+<section id="debug">
+  <div class="sec-h"><span class="sec-n">⑤</span><h2>문제 해결 과정</h2></div>
+  <div class="log">
+    <div class="row hot"><div class="t">틀린 기각</div><div><b>「GQA 복제 때문」이라는 가설을 한 번 틀리게 기각했다.</b> 첫 E19b의 「복제 없음」은 <code>K.unsqueeze(2)</code>로 broadcast 곱셈을 했는데, broadcast matmul은 안에서 K를 펼쳐 결국 복사합니다. 그래서 두 방식이 같게(235 vs 230ms) 나와 가설을 기각했습니다. 프로파일러로 다시 보니 배치 32→64에서 <code>copy_</code>가 41→200ms, <code>bmm</code>이 11→91ms(fp32, 3스텝)였습니다. KV 헤드 하나의 Q 3개를 행으로 두는 곱셈으로 고치자 238.8 → 61.3ms. 실험이 가설을 실제로 시험하는지부터 확인해야 했습니다. <span class="chip ok">재측정</span></div></div>
+    <div class="row hot"><div class="t">의외</div><div><b>bf16에서 캐시 결과가 다시 계산한 결과와 길이에 따라 벌어졌다.</b> 처음에는 「1행 곱셈과 여러 행 곱셈의 커널이 달라서」라고 추정했지만, bf16 <code>c_attn</code>은 1행·20행이 비트까지 같았습니다(fp32만 달랐음). 층별로 보니 0층 K는 같고 1층부터 달라졌습니다(E17b). 0층 출력인지 1층의 정규화·투영인지는 가리지 않았습니다. <span class="chip est">미특정</span></div></div>
+    <div class="row ok"><div class="t">리뷰</div><div><b>외부 리뷰가 세 가지를 바로잡았다.</b> ① HF <code>generate</code>는 EOS에서 멈추는데 내 루프는 끝까지 만들어, 「HF와 60번째에서 갈림」은 사실 EOS 정지였습니다. 공통 길이 안의 불일치와 길이 차이를 나눠 기록합니다. ② <code>GrowingCache.write</code>가 <code>start</code>를 무시하고 항상 이어 붙여, 되감아 다시 쓰면 틀렸습니다. ③ 240토큰 생성 시간은 한 번씩만 쟀습니다. 고친 뒤 4단계 실험 전부를 다시 돌렸고, 결과 파일마다 실행한 스냅샷이 남습니다.</div></div>
+    <div class="row hot"><div class="t">사고 후속</div><div><b>3단계의 OOM 이후 모든 실험은 메모리 상한 래퍼로만 돈다.</b> 실행할 스냅샷의 메모리를 미리 검토하고, 메모리 상한(swap 0) 안에서, 한 번에 하나씩, 낮은 CPU 우선순위로 돌립니다. lab Python 자체가 그 상한 밖에서는 시작을 거부합니다. 이 단계의 실험은 모두 그렇게 돌았고 최대 RSS는 수 GB였습니다.</div></div>
+    <div class="row"><div class="t">측정 조건</div><div><b>공유 데스크톱에서 잰 값이다.</b> 다른 프로젝트(kind 클러스터)가 함께 돌았고 실험은 cpu.weight 20, nice 10이었습니다. 부하 평균이 1~12 사이에서 움직였습니다. 절대 ms보다 비율을 보세요. E19는 두 번 돌려 같은 경향을 확인했습니다.</div></div>
+  </div>
+</section>
+
+<section id="qa">
+  <div class="sec-h"><span class="sec-n">⑥</span><h2>면접 Q&amp;A</h2></div>
+  <div class="btns"><button id="qaopen">모두 펼치기</button><button id="qaclose">모두 접기</button></div>
+  <div style="display:grid;gap:10px" id="qalist"></div>
+</section>
+
+<section id="try">
+  <div class="sec-h"><span class="sec-n">⑦</span><h2>직접 해보기</h2></div>
+  <div class="card">
+    <pre>run() { systemd-run --user --scope -q -p MemoryMax=${MEM:-8G} -p MemorySwapMax=0 .venvs/lab/bin/python "$@"; }   # 저장소 루트에서, README 참고
+MEM=8G run stage4/e17_kvcache_correctness.py > results/e17_kvcache_correctness.json
+MEM=4G run stage4/e17b_bf16_drift.py        > results/e17b_bf16_drift.json
+MEM=8G run stage4/e18_prefill_decode.py     > results/e18_prefill_decode.json
+MEM=8G run stage4/e19_batch_decode.py       > results/e19_batch_decode.json
+MEM=8G run stage4/e19b_gqa_repeat.py        > results/e19b_gqa_repeat.json
+MEM=8G run stage4/e20_cache_layouts.py      > results/e20_cache_layouts.json</pre>
+    <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li><code>kvcache.py</code>의 Llama attention을 E19b의 「복제 없음」 방식으로 바꾸고 E19를 다시 돌려 보세요. 배치 64 fp32의 꺾임이 사라지나요?</li>
+      <li>E18 GPT-2에서 L=1024로 바꾸면 무엇이 깨지나요? (학습된 위치 표는 1,024칸이고, 한 스텝은 위치 L+1이 필요합니다.)</li>
+      <li>E20의 블록 크기를 1, 16, 128로 바꿔 낭비율과 블록 표 길이가 어떻게 변하는지 계산해 보세요. vLLM이 16을 기본으로 쓰는 이유를 설명해 보세요.</li>
+      <li>7B 모델(층 32, KV 헤드 8, 헤드 차원 128, bf16)에서 4,096토큰 요청 하나의 캐시는 몇 MiB인가요? 같은 GPU 메모리로 몇 요청을 동시에 받을 수 있는지가 여기서 정해집니다.</li>
+    </ol>
+  </div>
+  <p class="cap">다음: 5단계 GPU 아키텍처. decode가 왜 가중치 읽기에 묶이는지를 메모리 계층으로 설명합니다(6단계 roofline에서 계산).</p>
+</section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function txt(p,x,y,s,a){const t=el('text',Object.assign({x,y},a||{}),p);t.textContent=s;return t}
+const tip=document.getElementById('tip');
+function hover(node,label){node.addEventListener('pointermove',e=>{tip.hidden=false;tip.textContent=label;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'});node.addEventListener('pointerleave',()=>tip.hidden=true)}
+const R={"e17":{"gpt2":{"float32":[{"cached_vs_nocache_first_diff":null,"cached_vs_hf_cache_first_diff":null,"hf_new_tokens":64,"decode_vs_full_max_abs":0.005191802978515625,"decode_argmax_agree":63,"decode_steps":63},{"cached_vs_nocache_first_diff":null,"cached_vs_hf_cache_first_diff":null,"hf_new_tokens":64,"decode_vs_full_max_abs":0.001079559326171875,"decode_argmax_agree":63,"decode_steps":63},{"cached_vs_nocache_first_diff":null,"cached_vs_hf_cache_first_diff":null,"hf_new_tokens":64,"decode_vs_full_max_abs":8.7738037109375e-05,"decode_argmax_agree":63,"decode_steps":63}],"bfloat16":[{"cached_vs_nocache_first_diff":14,"cached_vs_hf_cache_first_diff":null,"hf_new_tokens":64,"decode_vs_full_max_abs":15.15625,"decode_argmax_agree":62,"decode_steps":63},{"cached_vs_nocache_first_diff":14,"cached_vs_hf_cache_first_diff":39,"hf_new_tokens":64,"decode_vs_full_max_abs":11.5,"decode_argmax_agree":58,"decode_steps":63},{"cached_vs_nocache_first_diff":null,"cached_vs_hf_cache_first_diff":null,"hf_new_tokens":64,"decode_vs_full_max_abs":0.75,"decode_argmax_agree":63,"decode_steps":63}]},"smollm2_135m_llama":{"float32":[{"cached_vs_nocache_first_diff":null,"cached_vs_hf_cache_first_diff":null,"hf_new_tokens":64,"decode_vs_full_max_abs":7.772445678710938e-05,"decode_argmax_agree":63,"decode_steps":63},{"cached_vs_nocache_first_diff":null,"cached_vs_hf_cache_first_diff":null,"hf_new_tokens":64,"decode_vs_full_max_abs":8.96453857421875e-05,"decode_argmax_agree":63,"decode_steps":63},{"cached_vs_nocache_first_diff":null,"cached_vs_hf_cache_first_diff":null,"hf_new_tokens":60,"decode_vs_full_max_abs":6.389617919921875e-05,"decode_argmax_agree":63,"decode_steps":63}],"bfloat16":[{"cached_vs_nocache_first_diff":null,"cached_vs_hf_cache_first_diff":null,"hf_new_tokens":64,"decode_vs_full_max_abs":0.8125,"decode_argmax_agree":63,"decode_steps":63},{"cached_vs_nocache_first_diff":52,"cached_vs_hf_cache_first_diff":null,"hf_new_tokens":64,"decode_vs_full_max_abs":1.25,"decode_argmax_agree":62,"decode_steps":63},{"cached_vs_nocache_first_diff":null,"cached_vs_hf_cache_first_diff":null,"hf_new_tokens":64,"decode_vs_full_max_abs":0.9375,"decode_argmax_agree":63,"decode_steps":63}]}},"e17b":[{"length":6,"max_abs":0.5,"top1_same":true},{"length":7,"max_abs":0.5,"top1_same":true},{"length":8,"max_abs":0.5,"top1_same":true},{"length":9,"max_abs":0.5,"top1_same":true},{"length":10,"max_abs":0.5,"top1_same":true},{"length":11,"max_abs":1.0,"top1_same":true},{"length":12,"max_abs":1.0,"top1_same":true},{"length":13,"max_abs":1.0,"top1_same":true},{"length":14,"max_abs":0.5,"top1_same":true},{"length":15,"max_abs":0.5,"top1_same":true},{"length":16,"max_abs":0.5,"top1_same":true},{"length":17,"max_abs":0.5,"top1_same":true},{"length":18,"max_abs":0.5,"top1_same":true},{"length":19,"max_abs":0.5,"top1_same":false},{"length":20,"max_abs":0.5,"top1_same":true},{"length":21,"max_abs":0.5,"top1_same":true},{"length":22,"max_abs":0.5,"top1_same":true},{"length":23,"max_abs":0.625,"top1_same":true},{"length":24,"max_abs":0.5,"top1_same":true},{"length":25,"max_abs":0.5,"top1_same":true},{"length":26,"max_abs":0.25,"top1_same":true},{"length":27,"max_abs":1.0,"top1_same":true},{"length":28,"max_abs":0.5,"top1_same":true},{"length":29,"max_abs":1.0,"top1_same":true},{"length":30,"max_abs":2.0,"top1_same":true},{"length":31,"max_abs":1.0,"top1_same":true},{"length":32,"max_abs":0.5,"top1_same":true},{"length":33,"max_abs":0.5,"top1_same":true},{"length":34,"max_abs":0.5,"top1_same":true},{"length":35,"max_abs":0.5,"top1_same":true},{"length":36,"max_abs":0.5,"top1_same":true},{"length":37,"max_abs":1.0,"top1_same":true},{"length":38,"max_abs":1.65625,"top1_same":true},{"length":39,"max_abs":0.5,"top1_same":true},{"length":40,"max_abs":0.5,"top1_same":true},{"length":41,"max_abs":2.5,"top1_same":true},{"length":42,"max_abs":0.5,"top1_same":true},{"length":43,"max_abs":2.0,"top1_same":true},{"length":44,"max_abs":1.5,"top1_same":true},{"length":45,"max_abs":0.5,"top1_same":true},{"length":46,"max_abs":0.25,"top1_same":true},{"length":47,"max_abs":1.375,"top1_same":true},{"length":48,"max_abs":2.125,"top1_same":true},{"length":49,"max_abs":4.0,"top1_same":true},{"length":50,"max_abs":4.0,"top1_same":true},{"length":51,"max_abs":2.0,"top1_same":true},{"length":52,"max_abs":4.25,"top1_same":true},{"length":53,"max_abs":4.0,"top1_same":true},{"length":54,"max_abs":5.0,"top1_same":true},{"length":55,"max_abs":1.0,"top1_same":true},{"length":56,"max_abs":2.0,"top1_same":true},{"length":57,"max_abs":1.5,"top1_same":true},{"length":58,"max_abs":5.625,"top1_same":true},{"length":59,"max_abs":1.5,"top1_same":true},{"length":60,"max_abs":1.0,"top1_same":true},{"length":61,"max_abs":1.5,"top1_same":true},{"length":62,"max_abs":9.4375,"top1_same":true},{"length":63,"max_abs":2.0,"top1_same":true},{"length":64,"max_abs":15.15625,"top1_same":true},{"length":65,"max_abs":1.0,"top1_same":true},{"length":66,"max_abs":2.0,"top1_same":true},{"length":67,"max_abs":1.0,"top1_same":true},{"length":68,"max_abs":1.0,"top1_same":true}],"e18":{"gpt2_float32":{"prefill_ms":{"16":23.024,"64":31.607,"256":69.474,"1000":337.918},"step_ms":{"16":{"decode":18.965,"nocache":22.799,"nocache_over_decode":1.2},"64":{"decode":18.746,"nocache":29.499,"nocache_over_decode":1.57},"256":{"decode":18.982,"nocache":56.719,"nocache_over_decode":2.99},"1000":{"decode":20.265,"nocache":343.198,"nocache_over_decode":16.94}},"generate_240":{"cached_s":4.812,"nocache_s":9.553,"speedup":1.99,"cached_s_all":[4.577,4.812,5.148],"nocache_s_all":[9.548,9.941,9.553],"same_tokens":true,"first_diff":null},"cache":{"formula_bytes_per_token":73728,"formula_bytes_1024":75497472,"allocated_bytes_1024":75497472,"weights_bytes":497759232}},"gpt2_bfloat16":{"prefill_ms":{"16":6.418,"64":10.656,"256":19.577,"1000":116.227},"step_ms":{"16":{"decode":5.943,"nocache":7.133,"nocache_over_decode":1.2},"64":{"decode":6.135,"nocache":10.514,"nocache_over_decode":1.71},"256":{"decode":6.741,"nocache":20.358,"nocache_over_decode":3.02},"1000":{"decode":7.246,"nocache":126.141,"nocache_over_decode":17.41}},"generate_240":{"cached_s":1.693,"nocache_s":3.985,"speedup":2.35,"cached_s_all":[1.693,1.794,1.614],"nocache_s_all":[3.927,3.985,4.165],"same_tokens":true,"first_diff":null},"cache":{"formula_bytes_per_token":36864,"formula_bytes_1024":37748736,"allocated_bytes_1024":37748736,"weights_bytes":248879616}},"smollm2_135m_llama_float32":{"prefill_ms":{"16":23.813,"64":36.06,"256":75.108,"1000":562.117},"step_ms":{"16":{"decode":20.821,"nocache":25.236,"nocache_over_decode":1.21},"64":{"decode":21.673,"nocache":36.636,"nocache_over_decode":1.69},"256":{"decode":21.744,"nocache":79.503,"nocache_over_decode":3.66},"1000":{"decode":26.54,"nocache":519.905,"nocache_over_decode":19.59}},"generate_240":{"cached_s":5.554,"nocache_s":12.607,"speedup":2.27,"cached_s_all":[5.554,5.595,5.173],"nocache_s_all":[13.059,12.607,12.375],"same_tokens":true,"first_diff":null},"cache":{"formula_bytes_per_token":46080,"formula_bytes_1024":47185920,"allocated_bytes_1024":47185920,"weights_bytes":538060032}},"smollm2_135m_llama_bfloat16":{"prefill_ms":{"16":13.219,"64":23.49,"256":54.592,"1000":394.391},"step_ms":{"16":{"decode":11.101,"nocache":14.033,"nocache_over_decode":1.26},"64":{"decode":12.311,"nocache":24.911,"nocache_over_decode":2.02},"256":{"decode":12.803,"nocache":52.804,"nocache_over_decode":4.12},"1000":{"decode":14.007,"nocache":444.85,"nocache_over_decode":31.76}},"generate_240":{"cached_s":3.189,"nocache_s":8.674,"speedup":2.72,"cached_s_all":[3.217,3.189,2.952],"nocache_s_all":[8.674,8.824,8.291],"same_tokens":false,"first_diff":7},"cache":{"formula_bytes_per_token":23040,"formula_bytes_1024":23592960,"allocated_bytes_1024":23592960,"weights_bytes":269030016}}},"e19":{"gpt2_float32":{"by_batch":{"1":{"step_ms":19.299,"tokens_per_s":51.8,"cache_bytes":18948096},"2":{"step_ms":13.442,"tokens_per_s":148.8,"cache_bytes":37896192},"4":{"step_ms":15.026,"tokens_per_s":266.2,"cache_bytes":75792384},"8":{"step_ms":25.627,"tokens_per_s":312.2,"cache_bytes":151584768},"16":{"step_ms":31.16,"tokens_per_s":513.5,"cache_bytes":303169536},"32":{"step_ms":47.521,"tokens_per_s":673.4,"cache_bytes":606339072},"64":{"step_ms":71.413,"tokens_per_s":896.2,"cache_bytes":1212678144}}},"gpt2_bfloat16":{"by_batch":{"1":{"step_ms":6.116,"tokens_per_s":163.5,"cache_bytes":9474048},"2":{"step_ms":6.447,"tokens_per_s":310.2,"cache_bytes":18948096},"4":{"step_ms":6.892,"tokens_per_s":580.4,"cache_bytes":37896192},"8":{"step_ms":8.431,"tokens_per_s":948.8,"cache_bytes":75792384},"16":{"step_ms":9.558,"tokens_per_s":1673.9,"cache_bytes":151584768},"32":{"step_ms":13.649,"tokens_per_s":2344.6,"cache_bytes":303169536},"64":{"step_ms":21.571,"tokens_per_s":2967.0,"cache_bytes":606339072}}},"smollm2_135m_llama_float32":{"by_batch":{"1":{"step_ms":21.101,"tokens_per_s":47.4,"cache_bytes":11842560},"2":{"step_ms":17.719,"tokens_per_s":112.9,"cache_bytes":23685120},"4":{"step_ms":22.114,"tokens_per_s":180.9,"cache_bytes":47370240},"8":{"step_ms":35.122,"tokens_per_s":227.8,"cache_bytes":94740480},"16":{"step_ms":31.595,"tokens_per_s":506.4,"cache_bytes":189480960},"32":{"step_ms":63.648,"tokens_per_s":502.8,"cache_bytes":378961920},"64":{"step_ms":255.305,"tokens_per_s":250.7,"cache_bytes":757923840}}},"smollm2_135m_llama_bfloat16":{"by_batch":{"1":{"step_ms":11.951,"tokens_per_s":83.7,"cache_bytes":5921280},"2":{"step_ms":12.627,"tokens_per_s":158.4,"cache_bytes":11842560},"4":{"step_ms":13.147,"tokens_per_s":304.2,"cache_bytes":23685120},"8":{"step_ms":14.893,"tokens_per_s":537.2,"cache_bytes":47370240},"16":{"step_ms":17.336,"tokens_per_s":923.0,"cache_bytes":94740480},"32":{"step_ms":24.597,"tokens_per_s":1301.0,"cache_bytes":189480960},"64":{"step_ms":38.857,"tokens_per_s":1647.1,"cache_bytes":378961920}}}},"e19r2":{"gpt2_float32":{"by_batch":{"1":{"step_ms":19.432,"tokens_per_s":51.5,"cache_bytes":18948096},"2":{"step_ms":12.866,"tokens_per_s":155.4,"cache_bytes":37896192},"4":{"step_ms":15.015,"tokens_per_s":266.4,"cache_bytes":75792384},"8":{"step_ms":25.689,"tokens_per_s":311.4,"cache_bytes":151584768},"16":{"step_ms":28.512,"tokens_per_s":561.2,"cache_bytes":303169536},"32":{"step_ms":47.702,"tokens_per_s":670.8,"cache_bytes":606339072},"64":{"step_ms":67.616,"tokens_per_s":946.5,"cache_bytes":1212678144}}},"gpt2_bfloat16":{"by_batch":{"1":{"step_ms":6.742,"tokens_per_s":148.3,"cache_bytes":9474048},"2":{"step_ms":6.574,"tokens_per_s":304.2,"cache_bytes":18948096},"4":{"step_ms":6.93,"tokens_per_s":577.2,"cache_bytes":37896192},"8":{"step_ms":7.819,"tokens_per_s":1023.2,"cache_bytes":75792384},"16":{"step_ms":10.158,"tokens_per_s":1575.2,"cache_bytes":151584768},"32":{"step_ms":14.115,"tokens_per_s":2267.1,"cache_bytes":303169536},"64":{"step_ms":21.617,"tokens_per_s":2960.6,"cache_bytes":606339072}}},"smollm2_135m_llama_float32":{"by_batch":{"1":{"step_ms":22.589,"tokens_per_s":44.3,"cache_bytes":11842560},"2":{"step_ms":17.829,"tokens_per_s":112.2,"cache_bytes":23685120},"4":{"step_ms":21.895,"tokens_per_s":182.7,"cache_bytes":47370240},"8":{"step_ms":33.075,"tokens_per_s":241.9,"cache_bytes":94740480},"16":{"step_ms":35.593,"tokens_per_s":449.5,"cache_bytes":189480960},"32":{"step_ms":57.072,"tokens_per_s":560.7,"cache_bytes":378961920},"64":{"step_ms":238.438,"tokens_per_s":268.4,"cache_bytes":757923840}}},"smollm2_135m_llama_bfloat16":{"by_batch":{"1":{"step_ms":14.299,"tokens_per_s":69.9,"cache_bytes":5921280},"2":{"step_ms":12.622,"tokens_per_s":158.4,"cache_bytes":11842560},"4":{"step_ms":13.435,"tokens_per_s":297.7,"cache_bytes":23685120},"8":{"step_ms":14.675,"tokens_per_s":545.1,"cache_bytes":47370240},"16":{"step_ms":16.516,"tokens_per_s":968.7,"cache_bytes":94740480},"32":{"step_ms":24.433,"tokens_per_s":1309.7,"cache_bytes":189480960},"64":{"step_ms":43.883,"tokens_per_s":1458.4,"cache_bytes":378961920}}}},"e19b":{"float32":{"1":{"repeat_ms":20.072,"grouped_ms":19.332,"max_abs_logit_diff":1.52587890625e-05,"repeat_output_bytes_materialized":35527680},"16":{"repeat_ms":34.08,"grouped_ms":31.194,"max_abs_logit_diff":2.86102294921875e-05,"repeat_output_bytes_materialized":568442880},"32":{"repeat_ms":65.297,"grouped_ms":43.886,"max_abs_logit_diff":2.86102294921875e-05,"repeat_output_bytes_materialized":1136885760},"64":{"repeat_ms":238.805,"grouped_ms":61.273,"max_abs_logit_diff":3.0517578125e-05,"repeat_output_bytes_materialized":2273771520}},"bfloat16":{"1":{"repeat_ms":11.378,"grouped_ms":10.328,"max_abs_logit_diff":0.0,"repeat_output_bytes_materialized":17763840},"16":{"repeat_ms":15.912,"grouped_ms":14.263,"max_abs_logit_diff":0.0,"repeat_output_bytes_materialized":284221440},"32":{"repeat_ms":22.2,"grouped_ms":19.85,"max_abs_logit_diff":0.0,"repeat_output_bytes_materialized":568442880},"64":{"repeat_ms":37.105,"grouped_ms":28.471,"max_abs_logit_diff":0.0,"repeat_output_bytes_materialized":1136885760}}},"e20":{"experiment":"E20 KV cache layouts","torch":"2.9.1+cpu","block":16,"A_same_answers":{"growing":{"same_tokens_as_contiguous":true,"max_abs_logit_diff_vs_contiguous":0.0},"paged":{"same_tokens_as_contiguous":true,"max_abs_logit_diff_vs_contiguous":0.0}},"B_decode_step_ms":{"64":{"contiguous":19.16,"growing":19.299,"paged":19.782},"256":{"contiguous":19.164,"growing":19.853,"paged":20.801},"512":{"contiguous":19.409,"growing":20.514,"paged":21.331}},"C_memory_for_64_requests":{"bytes_per_token":73728,"lengths_min_median_max":[73,560,1023],"used_bytes":2725208064,"contiguous_reserved_bytes":4831838208,"contiguous_waste_pct":43.6,"paged_reserved_bytes":2761555968,"paged_waste_pct":1.32,"paged_waste_bound_per_request_tokens":15}}};
+const LBL={gpt2_float32:'GPT-2 · fp32',gpt2_bfloat16:'GPT-2 · bf16',smollm2_135m_llama_float32:'SmolLM2 · fp32',smollm2_135m_llama_bfloat16:'SmolLM2 · bf16'};
+
+/* ② cache picture */
+let view='nocache';const P=4,MAXT=12;
+function drawK(){const s=document.getElementById('ksvg');s.innerHTML='';const n=+document.getElementById('stepr').value;document.getElementById('stepv').textContent=n;
+  const L=P+n,cw=44,x0=150,acc=css('--accent'),soft=css('--accent-soft'),line=css('--line'),paper=css('--paper'),hot=css('--hot');
+  const pat=el('pattern',{id:'hatch',width:6,height:6,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},el('defs',{},s));el('line',{x1:0,y1:0,x2:0,y2:6,stroke:line,'stroke-width':3},pat);
+  const rows=view==='nocache'?['계산(Q·K·V)','attention']:['계산(Q·K·V)','캐시 K·V'];
+  txt(s,20,30,rows[0],{class:'lab'});txt(s,20,90,rows[1],{class:'lab'});
+  let computed=0,reserved=0;
+  for(let i=0;i<MAXT;i++){const x=x0+i*cw;const inSeq=i<L;
+    let fill=paper,stroke=line,op=1;
+    if(view==='nocache'){ if(inSeq){fill=soft;stroke=acc;computed++} else op=0.25 }
+    else { if(i===L-1){fill=acc;stroke=acc;computed++} else if(inSeq){fill=paper;stroke=line} else op=0.25 }
+    el('rect',{x,y:12,width:cw-6,height:30,rx:4,fill,stroke,'stroke-width':1.5,opacity:op},s);
+    let cfill=paper,cop=1;
+    if(view==='nocache'){cop=0.2}
+    else if(view==='cache'){ if(inSeq)cfill=soft; else cfill='url(#hatch)'; reserved=MAXT }
+    else { const blk=4,owned=Math.ceil(L/blk)*blk; if(inSeq)cfill=soft; else if(i<owned)cfill='url(#hatch)'; else cop=0.15; reserved=owned }
+    el('rect',{x,y:72,width:cw-6,height:30,rx:4,fill:cfill,stroke:view==='nocache'?line:acc,'stroke-width':1.2,opacity:cop},s);
+    txt(s,x+(cw-6)/2,124,i<P?'p'+i:'t'+(i-P+1),{'text-anchor':'middle'});
+    if(view==='paged'&&i%4===0)el('line',{x1:x-3,x2:x-3,y1:66,y2:108,stroke:hot,'stroke-width':2},s);
+  }
+  if(view==='paged')txt(s,x0,150,'│ = 블록 경계 (블록 4토큰). 블록 표: '+Array.from({length:Math.ceil(L/4)},(_,j)=>'#'+(7-j*2)).join(' → '),{class:'lab'});
+  if(view==='cache')txt(s,x0,150,'연속 버퍼를 최대 길이 '+MAXT+'칸만큼 미리 잡음',{class:'lab'});
+  if(view==='nocache')txt(s,x0,150,'캐시 없음: 매 스텝 지금까지의 '+L+'칸을 모두 다시 계산',{class:'lab'});
+  const r=document.getElementById('kread');
+  r.innerHTML=`<span>이번 스텝 계산 <b>${computed}칸</b></span>`+(view==='nocache'?`<span>캐시 <b>없음</b></span>`:`<span>잡은 칸 <b>${reserved}</b> · 쓰는 칸 <b>${L}</b> · 빈칸 <b>${reserved-L}</b></span>`);
+}
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawK()}));
+document.getElementById('stepr').addEventListener('input',drawK);
+
+/* ③ vLLM */
+const S=[
+ {k:'1/5 · 페이지 크기',t:'블록 하나의 바이트 = KV 헤드 × 블록 토큰 × (K + V 헤드 차원) × dtype',d:'vLLM은 층마다 KV 캐시를 「페이지(블록)」 단위로 잡습니다. 페이지 크기는 KV 헤드 수 × 블록의 토큰 수 × (K 헤드 차원 + V 헤드 차원) × dtype 바이트입니다. E18의 공식(2 × KV 헤드 × 헤드 차원 × 바이트, 토큰·층마다)과 같은 식이고, GQA 모델은 KV 헤드가 적어서 페이지가 작아집니다.',w:'vllm/v1/kv_cache_interface.py:494–505 (AttentionSpec)',c:'    @property\n    def state_content_size_bytes(self) -> int:\n        ...\n        return (self.head_size + self.head_size_v) * get_dtype_size(self.dtype)\n\n    @property\n    def unpadded_page_size_bytes(self) -> int:\n        return self.num_heads * self.num_states * self.state_content_size_bytes'},
+ {k:'2/5 · 블록 풀',t:'빈 블록을 큐에서 꺼내 준다',d:'모든 블록은 미리 한 풀(pool)에 만들어 두고, 빈 블록은 큐로 관리합니다. 요청이 길어지면 큐에서 블록을 꺼내 블록 표에 붙입니다. E20의 PagedCache가 free 리스트에서 블록을 꺼내는 것과 같은 구조입니다. 풀이 비면 실패하고, 스케줄러가 요청을 미루거나 선점합니다.',w:'vllm/v1/core/block_pool.py:153 · 681–694 (get_new_blocks)',c:'        self.free_block_queue = FreeKVCacheBlockQueue(self.blocks)\n        ...\n    def get_new_blocks(self, num_blocks: int) -> list[KVCacheBlock]:\n        """Get new blocks from the free block pool."""\n        if num_blocks > self.get_num_free_blocks():\n            raise ValueError(f"Cannot get {num_blocks} free blocks from the pool")'},
+ {k:'3/5 · 슬롯 할당',t:'이번 스텝에 필요한 만큼만 블록을 늘린다',d:'스케줄러는 매 스텝 요청마다 「이번에 계산할 토큰 수」를 정하고, KV 캐시 관리자의 allocate_slots로 그만큼의 칸을 확보합니다. 필요한 블록 수는 cdiv(토큰 수, 블록 크기)입니다. 최대 길이를 미리 잡지 않으니 E20에서 본 43.6% 낭비가 생기지 않습니다.',w:'vllm/v1/core/kv_cache_manager.py:400 (allocate_slots) · :771 (cdiv)',c:'    def allocate_slots(\n        self,\n        request: Request,\n        num_new_tokens: int,\n        num_new_computed_tokens: int = 0,\n        ...\n            num_valid_blocks = cdiv(num_computed_tokens, group.block_size)'},
+ {k:'4/5 · 스텝당 토큰 예산',t:'prefill과 decode를 한 스텝에 섞는다',d:'스케줄러는 스텝마다 max_num_batched_tokens 예산 안에서 요청들을 고릅니다. decode 요청은 1토큰씩, prefill은 예산이 허락하는 만큼(chunked prefill이면 잘라서) 들어갑니다. E19에서 본 것처럼 decode는 여럿을 묶을수록 토큰/초가 늘기 때문에, 한 스텝에 가능한 많은 요청을 담는 것이 처리량을 정합니다.',w:'vllm/v1/core/sched/scheduler.py:714 · 751',c:'        input_budget = self.scheduler_config.max_num_batched_tokens\n        ...\n            if self.scheduler_config.enable_chunked_prefill and num_eligible_reqs > 1'},
+ {k:'5/5 · GQA와 커널',t:'KV 헤드를 펼치지 않고 읽는다',d:'vLLM의 attention 백엔드(FlashAttention 계열, paged attention 커널)는 KV 헤드 하나를 여러 Q 헤드가 공유하는 GQA를 커널 안에서 처리해, K·V를 Q 헤드 수만큼 복제한 텐서를 만들지 않습니다. E19b의 「복제 없음」이 CPU에서 같은 생각을 흉내 낸 것입니다(배치 64 fp32에서 3.9배). 커널 내부는 이 단계에서 읽지 않았습니다.',w:'12단계(Attention 최적화)에서 커널 코드로 확인',c:'# E19b grouped decode (stage4/e19b_gqa_repeat.py)\nqg = q.reshape(B, n_kv, rep, head_dim)          # 한 KV 헤드의 Q rep개를 행으로\ns = qg @ K.transpose(-2, -1) / sqrt(head_dim)   # (B, n_kv, rep, T), K 복사 없음\ny = (s.softmax(-1) @ V).view(B, n_head, 1, head_dim)'}
+];
+let fi=0;const fk=document.getElementById('fk'),ft=document.getElementById('ft'),fd=document.getElementById('fd'),fw=document.getElementById('fw');
+function drawFlow(){const s=S[fi];fk.textContent=s.k;ft.textContent=s.t;fd.textContent=s.d;fw.textContent=s.w;document.getElementById('fcode').textContent=s.c}
+document.getElementById('fnext').onclick=()=>{fi=Math.min(S.length-1,fi+1);drawFlow()};
+document.getElementById('fprev').onclick=()=>{fi=Math.max(0,fi-1);drawFlow()};
+document.getElementById('ffirst').onclick=()=>{fi=0;drawFlow()};
+
+/* ④ */
+function t17(){const rows=[];for(const [mk,mn] of [['gpt2','GPT-2'],['smollm2_135m_llama','SmolLM2']])for(const dt of ['float32','bfloat16']){const r=R.e17[mk][dt];
+  const nc=r.map(x=>x.cached_vs_nocache_first_diff===null?'같음':'#'+x.cached_vs_nocache_first_diff).join(' · ');
+  const hf=r.map(x=>x.cached_vs_hf_cache_first_diff===null?(x.hf_new_tokens<64?'같음(HF '+x.hf_new_tokens+'에서 EOS)':'같음'):'#'+x.cached_vs_hf_cache_first_diff).join(' · ');
+  const mx=Math.max(...r.map(x=>x.decode_vs_full_max_abs));const ag=r.reduce((a,x)=>a+x.decode_argmax_agree,0),st=r.reduce((a,x)=>a+x.decode_steps,0);
+  rows.push(`<tr><td>${mn} · ${dt==='float32'?'fp32':'bf16'}</td><td>${nc}</td><td>${hf}</td><td class="num">${mx<0.01?mx.toExponential(1):mx.toFixed(2)}</td><td class="num">${ag}/${st}</td></tr>`)}
+  document.getElementById('t17').innerHTML=rows.join('');}
+function c17b(){const s=document.getElementById('c17b');s.innerHTML='';const d=R.e17b,X0=60,X1=720,Y0=15,Y1=180,line=css('--line');
+  const xs=d.map(r=>r.length),mx=Math.max(...d.map(r=>r.max_abs)),sx=v=>X0+(v-xs[0])/(xs[xs.length-1]-xs[0])*(X1-X0),sy=v=>Y1-v/mx*(Y1-Y0);
+  [0,5,10,15].forEach(v=>{if(v>mx+1)return;el('line',{x1:X0,x2:X1,y1:sy(v),y2:sy(v),stroke:line,'stroke-width':0.6},s);txt(s,X0-8,sy(v)+4,v,{'text-anchor':'end'})});
+  [10,20,30,40,50,60].forEach(v=>txt(s,sx(v),Y1+16,v,{'text-anchor':'middle'}));
+  el('path',{d:d.map((r,i)=>`${i?'L':'M'}${sx(r.length)},${sy(r.max_abs)}`).join(' '),fill:'none',stroke:css('--s3'),'stroke-width':2},s);
+  d.forEach(r=>{const c=el('circle',{cx:sx(r.length),cy:sy(r.max_abs),r:r.top1_same?2.5:5,fill:r.top1_same?css('--s3'):css('--hot')},s);hover(c,`길이 ${r.length}: 최대 차이 ${r.max_abs}, top-1 ${r.top1_same?'같음':'다름'}`)});
+  txt(s,X1,Y1+32,'시퀀스 길이',{'text-anchor':'end'});}
+let m18='gpt2_float32';
+function c18(){const s=document.getElementById('c18');s.innerHTML='';const d=R.e18[m18],L=[16,64,256,1000],X0=70,X1=600,Y0=20,Y1=240,line=css('--line');
+  const sx=v=>X0+(Math.log2(v)-4)/(Math.log2(1000)-4)*(X1-X0),lo=Math.log10(4),hi=Math.log10(700),sy=v=>Y1-(Math.log10(v)-lo)/(hi-lo)*(Y1-Y0);
+  L.forEach(v=>{el('line',{x1:sx(v),x2:sx(v),y1:Y0,y2:Y1,stroke:line,'stroke-width':0.6},s);txt(s,sx(v),Y1+16,v,{'text-anchor':'middle'})});
+  [5,10,20,50,100,200,500].forEach(v=>{el('line',{x1:X0,x2:X1,y1:sy(v),y2:sy(v),stroke:line,'stroke-width':0.6},s);txt(s,X0-8,sy(v)+4,v,{'text-anchor':'end'})});
+  const ser=[['prefill (T토큰)',L.map(t=>d.prefill_ms[t]),css('--s3')],['decode 1토큰 (문맥 L)',L.map(t=>d.step_ms[t].decode),css('--s1')],['캐시 없는 스텝 (L+1)',L.map(t=>d.step_ms[t].nocache),css('--hot')]];
+  ser.forEach(([lab,v,c],j)=>{el('path',{d:v.map((y,i)=>`${i?'L':'M'}${sx(L[i])},${sy(y)}`).join(' '),fill:'none',stroke:c,'stroke-width':2.2},s);
+    v.forEach((y,i)=>{const p=el('circle',{cx:sx(L[i]),cy:sy(y),r:4,fill:c},s);hover(p,`${lab} @ ${L[i]}: ${y} ms`)});
+    txt(s,X1+10,40+j*18,lab,{class:'lab',style:`fill:${c}`})});
+  txt(s,X0-8,Y0-6,'ms',{'text-anchor':'end'});}
+document.querySelectorAll('[data-m18]').forEach(b=>b.addEventListener('click',()=>{m18=b.dataset.m18;document.querySelectorAll('[data-m18]').forEach(x=>x.setAttribute('aria-pressed',x===b));c18()}));
+function t18(){document.getElementById('t18').innerHTML=Object.keys(LBL).map(k=>{const d=R.e18[k],g=d.generate_240;
+  return `<tr><td>${LBL[k]}</td><td class="num">${d.step_ms[1000].nocache_over_decode}×</td><td class="num">${g.cached_s}s vs ${g.nocache_s}s (${g.speedup}×)</td><td class="num">${d.cache.formula_bytes_per_token.toLocaleString()} B</td><td>${g.same_tokens?'같음':'#'+g.first_diff+'에서 갈림'}</td></tr>`}).join('');}
+function c19(){const s=document.getElementById('c19');s.innerHTML='';const B=[1,2,4,8,16,32,64],X0=70,X1=600,Y0=15,Y1=220,line=css('--line');
+  const sx=v=>X0+Math.log2(v)/6*(X1-X0),lo=Math.log10(30),hi=Math.log10(4000),sy=v=>Y1-(Math.log10(v)-lo)/(hi-lo)*(Y1-Y0);
+  B.forEach(v=>{el('line',{x1:sx(v),x2:sx(v),y1:Y0,y2:Y1,stroke:line,'stroke-width':0.6},s);txt(s,sx(v),Y1+16,v,{'text-anchor':'middle'})});
+  [50,100,200,500,1000,2000].forEach(v=>{el('line',{x1:X0,x2:X1,y1:sy(v),y2:sy(v),stroke:line,'stroke-width':0.6},s);txt(s,X0-8,sy(v)+4,v,{'text-anchor':'end'})});
+  const cols=[css('--s3'),css('--s1'),css('--s2'),css('--s4')];const ends=[];
+  Object.keys(LBL).forEach((k,j)=>{const v=B.map(b=>R.e19[k].by_batch[b].tokens_per_s),v2=B.map(b=>R.e19r2[k].by_batch[b].tokens_per_s);
+    el('path',{d:v.map((y,i)=>`${i?'L':'M'}${sx(B[i])},${sy(y)}`).join(' '),fill:'none',stroke:cols[j],'stroke-width':2.2},s);
+    v.forEach((y,i)=>{const p=el('circle',{cx:sx(B[i]),cy:sy(y),r:3.5,fill:cols[j]},s);hover(p,`${LBL[k]} B=${B[i]}: ${y} tok/s (2회차 ${v2[i]})`)});
+    v2.forEach((y,i)=>el('circle',{cx:sx(B[i]),cy:sy(y),r:2,fill:'none',stroke:cols[j]},s));
+    ends.push([sy(v[v.length-1]),LBL[k],cols[j]])});
+  ends.sort((a,b)=>a[0]-b[0]);let prev=-1e9;ends.forEach(([y,lab,c])=>{const yy=Math.max(y+4,prev+15);prev=yy;txt(s,X1+10,yy,lab,{class:'lab',style:`fill:${c}`})});
+  txt(s,X0-8,Y0-4,'tok/s',{'text-anchor':'end'});}
+function t19b(){const f=R.e19b.float32,b=R.e19b.bfloat16;document.getElementById('t19b').innerHTML=['1','16','32','64'].map(B=>`<tr><td>${B}</td><td class="num">${f[B].repeat_ms} ms</td><td class="num">${f[B].grouped_ms} ms</td><td class="num">${b[B].repeat_ms} ms</td><td class="num">${b[B].grouped_ms} ms</td></tr>`).join('');}
+function t20(){const a=R.e20.A_same_answers,t=R.e20.B_decode_step_ms;document.getElementById('t20').innerHTML=[['contiguous','연속 · 최대 길이 미리',null],['growing','이어 붙이기(cat)',a.growing],['paged','16토큰 블록 + 블록 표',a.paged]].map(([k,lab,x])=>`<tr><td>${lab}</td><td>${x===null?'기준':(x.same_tokens_as_contiguous?'같음 (logits 차이 '+x.max_abs_logit_diff_vs_contiguous+')':'다름')}</td><td class="num">${[64,256,512].map(L=>t[L][k]).join(' · ')}</td></tr>`).join('');}
+function c20(){const s=document.getElementById('c20');s.innerHTML='';const c=R.e20.C_memory_for_64_requests,X0=150,X1=700,mx=c.contiguous_reserved_bytes,sc=v=>(v/mx)*(X1-X0);
+  [['연속 (미리)',c.contiguous_reserved_bytes,c.contiguous_waste_pct],['블록 16',c.paged_reserved_bytes,c.paged_waste_pct]].forEach(([lab,res,w],i)=>{const y=14+i*44;
+    txt(s,X0-10,y+18,lab,{'text-anchor':'end',class:'lab'});el('rect',{x:X0,y,width:sc(res),height:26,rx:4,fill:css('--hot-soft'),stroke:css('--hot')},s);
+    const u=el('rect',{x:X0,y,width:sc(c.used_bytes),height:26,rx:4,fill:css('--s1')},s);hover(u,`쓰는 양 ${(c.used_bytes/1e9).toFixed(2)} GB`);
+    txt(s,X0+sc(res)+8,y+18,`${(res/1e9).toFixed(2)} GB 잡음 · ${w}% 낭비`,{class:'lab'})});}
+const QA=[
+ ['KV 캐시는 무엇을 아끼나?','이전 토큰의 K·V를 다시 계산하지 않게 합니다. 다음 토큰을 만들 때 새 토큰 한 줄만 Q·K·V를 계산하고, 캐시 전체와 attention합니다. 문맥 1,000토큰에서 한 스텝이 17~32배 빨라졌습니다. 대가는 메모리입니다(GPT-2 fp32 토큰당 72KiB).','E18'],
+ ['prefill과 decode는 왜 나눠 생각하나?','계산 모양이 다르기 때문입니다. prefill은 프롬프트 전체를 한 번에 곱하는 큰 행렬곱이라 계산이 많고, decode는 한 토큰씩이라 계산은 적고 가중치와 캐시를 읽는 비중이 큽니다. 지표도 다릅니다. prefill은 첫 토큰까지의 시간(TTFT), decode는 토큰당 시간(TPOT)을 정합니다.','E18'],
+ ['캐시를 쓰면 답이 바뀌나?','fp32에서는 64토큰 동안 하나도 바뀌지 않았습니다(top-1 189/189). bf16에서는 다시 계산한 값과 조금씩 벌어져 길이 64에서 logits 차이 15.2까지 갔고, top-1이 189 스텝 중 6번 달랐습니다. K는 0층에서 같고 1층부터 달랐습니다. 정밀도가 낮을수록 「같은 계산」의 순서·모양 차이가 결과에 남습니다.','E17 · E17b'],
+ ['GQA는 무엇을 줄이나? 그대로 이득인가?','KV 헤드 수를 줄여 캐시를 줄입니다(SmolLM2는 Q 9 · KV 3으로 3배). 하지만 attention에서 K·V를 Q 헤드 수만큼 복제해 펼치면 매 스텝 그 크기의 텐서를 다시 만듭니다. CPU에서 복제를 없앤 구현이 배치 64 fp32 decode를 3.9배 빠르게 했습니다(곱셈 모양도 함께 바뀌어 복제만의 몫은 분리하지 않음). 엔진의 커널은 복제하지 않고 공유 헤드를 직접 읽습니다.','E19b'],
+ ['왜 배치를 키우면 처리량이 늘어나나?','decode 한 스텝은 가중치를 전부 쓰는데 계산은 토큰 수에 비례합니다. 요청 여럿을 한 스텝에 묶으면 같은 가중치로 여러 토큰을 만듭니다. GPT-2 bf16에서 배치 1→64로 스텝 시간은 3.5배, 토큰/초는 18배였습니다. 대신 요청마다 캐시가 필요해 메모리가 한계를 정합니다.','E19'],
+ ['PagedAttention은 왜 블록을 쓰나?','요청이 얼마나 길어질지 미리 모르기 때문입니다. 최대 길이만큼 연속 버퍼를 미리 잡으면 짧게 끝난 요청의 나머지가 버려집니다. 길이가 섞인 64요청에서 43.6%가 낭비였습니다. 고정 크기 블록과 블록 표를 쓰면 낭비는 요청당 마지막 블록의 빈칸뿐이라 1.3%였습니다. 남는 메모리만큼 더 많은 요청을 동시에 받을 수 있습니다.','E20 · block_pool.py']
+];
+document.getElementById('qalist').innerHTML=QA.map(q=>`<details><summary>${q[0]}</summary><div class="ans"><p>${q[1]}</p><p class="basis">근거: ${q[2]}</p></div></details>`).join('');
+document.getElementById('qaopen').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=true);
+document.getElementById('qaclose').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=false);
+function all(){drawK();drawFlow();t17();c17b();c18();t18();c19();t19b();t20();c20()}
+all();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+new MutationObserver(all).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>

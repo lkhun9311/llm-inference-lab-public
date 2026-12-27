@@ -1,0 +1,188 @@
+{
+ "experiment": "E35 tensor parallel correctness",
+ "torch": "2.9.1+cpu",
+ "new_tokens": 64,
+ "threads_per_rank": 2,
+ "prompts": [
+  "The capital of France is",
+  "In a shocking finding, scientists discovered a herd of unicorns living in",
+  "def fibonacci(n):\n    "
+ ],
+ "models": {
+  "gpt2": {
+   "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+   "tp": {
+    "1": {
+     "weight_bytes_sharded": 340070400,
+     "all_reduce_calls": 0,
+     "heads_local": 12,
+     "kv_heads_local": 12,
+     "ffn_local": 3072,
+     "prompts": [
+      {
+       "prefill_max_abs_diff": 4.57763671875e-05,
+       "prefill_argmax_agree": 5,
+       "prompt_tokens": 5,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 5087232
+      },
+      {
+       "prefill_max_abs_diff": 5.340576171875e-05,
+       "prefill_argmax_agree": 14,
+       "prompt_tokens": 14,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 5750784
+      },
+      {
+       "prefill_max_abs_diff": 9.1552734375e-05,
+       "prefill_argmax_agree": 12,
+       "prompt_tokens": 12,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 5603328
+      }
+     ]
+    },
+    "2": {
+     "weight_bytes_sharded": 170072064,
+     "all_reduce_calls": 4680,
+     "heads_local": 6,
+     "kv_heads_local": 6,
+     "ffn_local": 1536,
+     "prompts": [
+      {
+       "prefill_max_abs_diff": 5.340576171875e-05,
+       "prefill_argmax_agree": 5,
+       "prompt_tokens": 5,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 2543616
+      },
+      {
+       "prefill_max_abs_diff": 6.866455078125e-05,
+       "prefill_argmax_agree": 14,
+       "prompt_tokens": 14,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 2875392
+      },
+      {
+       "prefill_max_abs_diff": 0.0001220703125,
+       "prefill_argmax_agree": 12,
+       "prompt_tokens": 12,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 2801664
+      }
+     ]
+    },
+    "4": {
+     "weight_bytes_sharded": 85072896,
+     "all_reduce_calls": 4680,
+     "heads_local": 3,
+     "kv_heads_local": 3,
+     "ffn_local": 768,
+     "prompts": [
+      {
+       "prefill_max_abs_diff": 4.57763671875e-05,
+       "prefill_argmax_agree": 5,
+       "prompt_tokens": 5,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 1271808
+      },
+      {
+       "prefill_max_abs_diff": 5.7220458984375e-05,
+       "prefill_argmax_agree": 14,
+       "prompt_tokens": 14,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 1437696
+      },
+      {
+       "prefill_max_abs_diff": 0.000152587890625,
+       "prefill_argmax_agree": 12,
+       "prompt_tokens": 12,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 1400832
+      }
+     ]
+    }
+   }
+  },
+  "smollm2_135m": {
+   "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+   "tp": {
+    "1": {
+     "weight_bytes_sharded": 424673280,
+     "all_reduce_calls": 0,
+     "heads_local": 9,
+     "kv_heads_local": 3,
+     "ffn_local": 1536,
+     "prompts": [
+      {
+       "prefill_max_abs_diff": 0.0,
+       "prefill_argmax_agree": 5,
+       "prompt_tokens": 5,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 3179520
+      },
+      {
+       "prefill_max_abs_diff": 0.0,
+       "prefill_argmax_agree": 14,
+       "prompt_tokens": 14,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 3594240
+      },
+      {
+       "prefill_max_abs_diff": 0.0,
+       "prefill_argmax_agree": 7,
+       "prompt_tokens": 7,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 3271680
+      }
+     ]
+    },
+    "3": {
+     "weight_bytes_sharded": 141557760,
+     "all_reduce_calls": 11700,
+     "heads_local": 3,
+     "kv_heads_local": 1,
+     "ffn_local": 512,
+     "prompts": [
+      {
+       "prefill_max_abs_diff": 0.00010013580322265625,
+       "prefill_argmax_agree": 5,
+       "prompt_tokens": 5,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 1059840
+      },
+      {
+       "prefill_max_abs_diff": 0.00013446807861328125,
+       "prefill_argmax_agree": 14,
+       "prompt_tokens": 14,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 1198080
+      },
+      {
+       "prefill_max_abs_diff": 0.000225067138671875,
+       "prefill_argmax_agree": 7,
+       "prompt_tokens": 7,
+       "tokens_equal": true,
+       "first_diff": null,
+       "kv_cache_bytes_per_rank": 1090560
+      }
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,2 @@
+run: stage4/e19b_gqa_repeat.py snapshot=a5dcdacb964aa6cfbef2e27f05c3ee414f7b21cf5c2072bd2f89b62e6459acc6 spec={"script": "stage4/e19b_gqa_repeat.py", "argv": [], "mem": "8G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 38G, swap free 5G, load 1.99 3.68 4.23

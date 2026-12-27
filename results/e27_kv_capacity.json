@@ -1,0 +1,57 @@
+{
+ "experiment": "E27 KV capacity",
+ "bytes_per_token": 12288,
+ "rows": [
+  {
+   "kv_gib": 1,
+   "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+   "block_size": 128,
+   "num_blocks": 682,
+   "metrics_tokens": 87296,
+   "logged_tokens": 87296,
+   "formula_tokens_whole_blocks": 87296,
+   "metrics_minus_formula": 0,
+   "max_concurrency_tokens_per_request": 32768,
+   "max_concurrency": 2.66,
+   "idle_mem_samples": [
+    "4.516GiB / 10GiB",
+    "4.516GiB / 10GiB",
+    "4.516GiB / 10GiB"
+   ]
+  },
+  {
+   "kv_gib": 2,
+   "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+   "block_size": 128,
+   "num_blocks": 1365,
+   "metrics_tokens": 174720,
+   "logged_tokens": 174720,
+   "formula_tokens_whole_blocks": 174720,
+   "metrics_minus_formula": 0,
+   "max_concurrency_tokens_per_request": 32768,
+   "max_concurrency": 5.33,
+   "idle_mem_samples": [
+    "5.524GiB / 10GiB",
+    "5.524GiB / 10GiB",
+    "5.524GiB / 10GiB"
+   ]
+  },
+  {
+   "kv_gib": 3,
+   "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+   "block_size": 128,
+   "num_blocks": 2048,
+   "metrics_tokens": 262144,
+   "logged_tokens": 262144,
+   "formula_tokens_whole_blocks": 262144,
+   "metrics_minus_formula": 0,
+   "max_concurrency_tokens_per_request": 32768,
+   "max_concurrency": 8.0,
+   "idle_mem_samples": [
+    "6.525GiB / 10GiB",
+    "6.525GiB / 10GiB",
+    "6.525GiB / 10GiB"
+   ]
+  }
+ ]
+}

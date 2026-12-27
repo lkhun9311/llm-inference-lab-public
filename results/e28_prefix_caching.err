@@ -1,0 +1,2 @@
+run: stage13/e28_prefix_caching.py snapshot=2609e9af2ce4d0512ca8c74b0c5dcddcdee9d0363243b8e03d2c7a6bf24d6264 spec={"script": "stage13/e28_prefix_caching.py", "argv": [], "mem": "10G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 37G, swap free 2G, load 1.39 1.71 1.67

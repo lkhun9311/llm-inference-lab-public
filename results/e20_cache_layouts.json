@@ -1,0 +1,46 @@
+{
+ "experiment": "E20 KV cache layouts",
+ "torch": "2.9.1+cpu",
+ "block": 16,
+ "A_same_answers": {
+  "growing": {
+   "same_tokens_as_contiguous": true,
+   "max_abs_logit_diff_vs_contiguous": 0.0
+  },
+  "paged": {
+   "same_tokens_as_contiguous": true,
+   "max_abs_logit_diff_vs_contiguous": 0.0
+  }
+ },
+ "B_decode_step_ms": {
+  "64": {
+   "contiguous": 19.16,
+   "growing": 19.299,
+   "paged": 19.782
+  },
+  "256": {
+   "contiguous": 19.164,
+   "growing": 19.853,
+   "paged": 20.801
+  },
+  "512": {
+   "contiguous": 19.409,
+   "growing": 20.514,
+   "paged": 21.331
+  }
+ },
+ "C_memory_for_64_requests": {
+  "bytes_per_token": 73728,
+  "lengths_min_median_max": [
+   73,
+   560,
+   1023
+  ],
+  "used_bytes": 2725208064,
+  "contiguous_reserved_bytes": 4831838208,
+  "contiguous_waste_pct": 43.6,
+  "paged_reserved_bytes": 2761555968,
+  "paged_waste_pct": 1.32,
+  "paged_waste_bound_per_request_tokens": 15
+ }
+}

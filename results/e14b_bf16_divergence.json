@@ -1,0 +1,271 @@
+{
+ "experiment": "E14b bf16 greedy divergence",
+ "per_prompt": [
+  {
+   "prompt": "The capital of France is",
+   "mine_bf16_vs_hf_nocache_bf16": 19,
+   "mine_bf16_vs_hf_cache_bf16": 19,
+   "hf_nocache_vs_hf_cache_bf16": null,
+   "mine_fp32_vs_hf_cache_bf16": 17,
+   "mine_fp32_vs_mine_bf16": 17,
+   "lengths": {
+    "mine_bf16": 37,
+    "hf_nocache_bf16": 37,
+    "hf_cache_bf16": 37,
+    "mine_fp32": 37
+   },
+   "splits": [
+    {
+     "pair": "mine_bf16 vs hf_nocache_bf16",
+     "new_token_index": 14,
+     "chosen": {
+      "mine_bf16": " the",
+      "hf_nocache_bf16": " France"
+     },
+     "top2_mine_bf16_full": {
+      "top2_ids": [
+       4881,
+       262
+      ],
+      "top2_logits": [
+       -93.5,
+       -93.5
+      ],
+      "gap": 0.0
+     },
+     "top2_hf_bf16_full": {
+      "top2_ids": [
+       31864,
+       4881
+      ],
+      "top2_logits": [
+       -93.0,
+       -93.0
+      ],
+      "gap": 0.0
+     },
+     "top2_mine_fp32_full": {
+      "top2_ids": [
+       4881,
+       31864
+      ],
+      "top2_logits": [
+       -92.5160140991211,
+       -92.69929504394531
+      ],
+      "gap": 0.18328094482421875
+     }
+    },
+    {
+     "pair": "mine_fp32 vs mine_bf16",
+     "new_token_index": 12,
+     "chosen": {
+      "mine_fp32": " French",
+      "mine_bf16": " Republic"
+     },
+     "top2_mine_bf16_full": {
+      "top2_ids": [
+       4141,
+       2066
+      ],
+      "top2_logits": [
+       -98.0,
+       -98.0
+      ],
+      "gap": 0.0
+     },
+     "top2_hf_bf16_full": {
+      "top2_ids": [
+       4141,
+       2066
+      ],
+      "top2_logits": [
+       -98.0,
+       -98.0
+      ],
+      "gap": 0.0
+     },
+     "top2_mine_fp32_full": {
+      "top2_ids": [
+       4141,
+       2066
+      ],
+      "top2_logits": [
+       -97.77601623535156,
+       -97.83018493652344
+      ],
+      "gap": 0.054168701171875
+     }
+    }
+   ]
+  },
+  {
+   "prompt": "In a shocking finding, scientists discovered a herd of unicorns living in",
+   "mine_bf16_vs_hf_nocache_bf16": 19,
+   "mine_bf16_vs_hf_cache_bf16": 28,
+   "hf_nocache_vs_hf_cache_bf16": 19,
+   "mine_fp32_vs_hf_cache_bf16": 15,
+   "mine_fp32_vs_mine_bf16": 15,
+   "lengths": {
+    "mine_bf16": 46,
+    "hf_nocache_bf16": 46,
+    "hf_cache_bf16": 46,
+    "mine_fp32": 46
+   },
+   "splits": [
+    {
+     "pair": "mine_bf16 vs hf_nocache_bf16",
+     "new_token_index": 5,
+     "chosen": {
+      "mine_bf16": " part",
+      "hf_nocache_bf16": " Indian"
+     },
+     "top2_mine_bf16_full": {
+      "top2_ids": [
+       3942,
+       636
+      ],
+      "top2_logits": [
+       -100.0,
+       -100.0
+      ],
+      "gap": 0.0
+     },
+     "top2_hf_bf16_full": {
+      "top2_ids": [
+       3942,
+       1181
+      ],
+      "top2_logits": [
+       -100.0,
+       -100.5
+      ],
+      "gap": 0.5
+     },
+     "top2_mine_fp32_full": {
+      "top2_ids": [
+       636,
+       3942
+      ],
+      "top2_logits": [
+       -99.6055679321289,
+       -99.60721588134766
+      ],
+      "gap": 0.00164794921875
+     }
+    },
+    {
+     "pair": "hf_nocache_bf16 vs hf_cache_bf16",
+     "new_token_index": 5,
+     "chosen": {
+      "hf_nocache_bf16": " Indian",
+      "hf_cache_bf16": " part"
+     },
+     "top2_mine_bf16_full": {
+      "top2_ids": [
+       3942,
+       636
+      ],
+      "top2_logits": [
+       -100.0,
+       -100.0
+      ],
+      "gap": 0.0
+     },
+     "top2_hf_bf16_full": {
+      "top2_ids": [
+       3942,
+       1181
+      ],
+      "top2_logits": [
+       -100.0,
+       -100.5
+      ],
+      "gap": 0.5
+     },
+     "top2_mine_fp32_full": {
+      "top2_ids": [
+       636,
+       3942
+      ],
+      "top2_logits": [
+       -99.6055679321289,
+       -99.60721588134766
+      ],
+      "gap": 0.00164794921875
+     }
+    },
+    {
+     "pair": "mine_fp32 vs mine_bf16",
+     "new_token_index": 1,
+     "chosen": {
+      "mine_fp32": " cave",
+      "mine_bf16": " forest"
+     },
+     "top2_mine_bf16_full": {
+      "top2_ids": [
+       11527,
+       8222
+      ],
+      "top2_logits": [
+       -101.5,
+       -101.5
+      ],
+      "gap": 0.0
+     },
+     "top2_hf_bf16_full": {
+      "top2_ids": [
+       11527,
+       8222
+      ],
+      "top2_logits": [
+       -102.0,
+       -102.0
+      ],
+      "gap": 0.0
+     },
+     "top2_mine_fp32_full": {
+      "top2_ids": [
+       11527,
+       8222
+      ],
+      "top2_logits": [
+       -101.95801544189453,
+       -101.96805572509766
+      ],
+      "gap": 0.010040283203125
+     }
+    }
+   ]
+  },
+  {
+   "prompt": "def fibonacci(n):\n    ",
+   "mine_bf16_vs_hf_nocache_bf16": null,
+   "mine_bf16_vs_hf_cache_bf16": null,
+   "hf_nocache_vs_hf_cache_bf16": null,
+   "mine_fp32_vs_hf_cache_bf16": null,
+   "mine_fp32_vs_mine_bf16": null,
+   "lengths": {
+    "mine_bf16": 44,
+    "hf_nocache_bf16": 44,
+    "hf_cache_bf16": 44,
+    "mine_fp32": 44
+   },
+   "splits": []
+  }
+ ],
+ "bf16_top2_ties": {
+  "gpt2": {
+   "positions": 127,
+   "bf16_top2_exact_tie": 16,
+   "bf16_vs_fp32_argmax_differs": 8,
+   "median_abs_top_logit": 80.5
+  },
+  "smollm2_135m_llama": {
+   "positions": 122,
+   "bf16_top2_exact_tie": 5,
+   "bf16_vs_fp32_argmax_differs": 2,
+   "median_abs_top_logit": 25.875
+  }
+ }
+}

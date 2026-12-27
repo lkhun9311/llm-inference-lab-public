@@ -1,0 +1,280 @@
+<title>LLM 추론 13단계 · vLLM 서빙</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a lab notebook — one reading column, wide figures that break out of it, sticky section rail on top */
+:root{
+  --bg:#f5f6f3; --paper:#ffffff; --ink:#18212b; --muted:#5b6672; --line:#d9ded8;
+  --accent:#0b6e6e; --accent-soft:#dcefed; --hot:#b4442c; --hot-soft:#f7e3dd; --warn:#8a6100;
+  --s1:#0b6e6e; --s2:#b4442c; --s3:#4c5fb0; --s4:#7a8a3a;
+  --code-bg:#eef1ec;
+  --f-body:"IBM Plex Sans KR",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171c; --paper:#1a2027; --ink:#e4e9ee; --muted:#9aa6b2; --line:#2c353f;
+  --accent:#5cc4bf; --accent-soft:#163533; --hot:#f08a6c; --hot-soft:#3a221b; --warn:#e2b04f;
+  --s1:#5cc4bf; --s2:#f08a6c; --s3:#97a6f0; --s4:#b7c46a; --code-bg:#20272f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7;padding-inline:16px;padding-block:0 64px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:40px}
+header.hero{padding-top:36px;display:grid;gap:12px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0;text-wrap:balance}
+h3{font-size:16.5px;margin:0}
+p{margin:0;max-width:66ch}
+.lede{font-size:17px;color:var(--muted)}
+nav.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding-block:8px;margin-inline:-16px;padding-inline:16px}
+nav.rail a{font-size:13.5px;white-space:nowrap;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px}
+nav.rail a:hover,nav.rail a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+section{display:grid;gap:16px;scroll-margin-top:56px}
+.sec-h{display:flex;gap:12px;align-items:baseline}
+.sec-n{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-weight:600}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.term{display:grid;gap:4px}
+.term b{font-size:15px}
+.term span{color:var(--muted);font-size:14px}
+code,kbd{font-family:var(--f-mono);font-size:.88em;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--f-mono);font-size:13px;line-height:1.6;background:var(--code-bg);border-radius:8px;padding:14px;margin:0;overflow-x:auto}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.cap{font-size:13px;color:var(--muted)}
+.chip{font-family:var(--f-mono);font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.chip.real{color:var(--accent)} .chip.est{color:var(--warn)} .chip.src{color:var(--muted)} .chip.ok{color:var(--accent)}
+.scroll{overflow-x:auto}
+.scroll table{min-width:560px}
+svg text{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+svg .lab{fill:var(--ink);font-family:var(--f-body);font-size:12.5px}
+.readout{font-family:var(--f-mono);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+@media (max-width:720px){.flow{grid-template-columns:1fr}}
+.stepnote{display:grid;gap:8px;align-content:start}
+.stepnote .k{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.stepnote .where{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);word-break:break-all}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500}
+td.num{text-align:right;font-family:var(--f-mono)}
+td.zero{color:var(--accent);font-weight:600}
+.log{display:grid;gap:12px}
+.log .row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;border-left:3px solid var(--line);padding-left:12px}
+.log .row.hot{border-left-color:var(--hot)}
+.log .row.ok{border-left-color:var(--accent)}
+.log .t{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:3px}
+@media (max-width:520px){.log .row{grid-template-columns:1fr;gap:2px}}
+details{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details summary{cursor:pointer;font-weight:600;list-style:none}
+details summary::before{content:"Q ";font-family:var(--f-mono);color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .ans{display:grid;gap:8px}
+details .basis{font-size:13.5px;color:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-family:var(--f-mono);font-size:12px;padding:5px 8px;border-radius:6px;z-index:20;transform:translate(10px,-120%)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">LLM 추론 학습 · 13단계 · vLLM 서빙 (CPU)</div>
+  <h1>엔진은 3·4단계에서 직접 짠 것을 그대로 하고 있었다</h1>
+  <p class="lede">vLLM 0.27.1 CPU 백엔드로 Qwen2.5-0.5B를 OpenAI 호환 API로 띄웠습니다. 엔진이 잡은 KV 캐시 용량은 4단계의 공식을 128토큰 블록으로 내림한 값과 1 · 2 · 3GiB 모두 정확히 같았습니다. 긴 공통 프롬프트를 prefix 캐시가 기억하면 첫 토큰까지의 시간이 577ms에서 46ms가 됐고, 캐시 적중 토큰 수는 토큰 id로 미리 계산한 값과 정확히 같았습니다. 그리고 seed를 줘도, 다른 요청 7개가 도는 중이면 logprob가 0.117 움직이고 샘플이 바뀌었습니다. 서버는 메모리 상한·CPU 상한·낮은 우선순위가 걸린 컨테이너에서 돌렸습니다.</p>
+  <div class="readout"><span>이전 <b><a href="stage4.html" style="color:var(--accent)">4단계 KV 캐시</a></b></span><span>vLLM <b>0.27.1 CPU · Qwen2.5-0.5B-Instruct bf16</b></span><span>코드 <b>llm-inference-lab · stage13/</b></span></div>
+</header>
+
+<nav class="rail" aria-label="절 이동">
+  <a href="#concept">① 개념</a><a href="#setup">② 서버 구성</a><a href="#flow">③ vLLM 코드</a><a href="#numbers">④ 수치</a><a href="#debug">⑤ 문제 해결</a><a href="#qa">⑥ 면접 Q&amp;A</a><a href="#try">⑦ 직접 해보기</a>
+</nav>
+
+<section id="concept">
+  <div class="sec-h"><span class="sec-n">①</span><h2>기초와 개념</h2></div>
+  <div class="grid2">
+    <div class="card term"><b>OpenAI 호환 API</b><span><code>vllm serve &lt;모델&gt;</code>은 <code>/v1/models</code>, <code>/v1/chat/completions</code>, <code>/v1/completions</code>을 엽니다. 요청 본문의 temperature · top_p · top_k · seed · logprobs가 3단계에서 직접 짠 샘플러의 파라미터와 같은 뜻입니다. <code>stream: true</code>면 토큰이 나오는 대로 보내 TTFT를 잴 수 있습니다.</span></div>
+    <div class="card term"><b>KV 캐시 예산 (CPU)</b><span>GPU에서는 남는 메모리 비율(<code>--gpu-memory-utilization</code>)로 정하지만, CPU 백엔드는 <code>VLLM_CPU_KVCACHE_SPACE</code>(GiB)로 정합니다. 엔진은 그 바이트를 토큰당 KV 바이트로 나눠 블록 수를 정하고, 「최대 길이 요청이 몇 개 동시에 들어가는지」를 로그에 찍습니다.</span></div>
+    <div class="card term"><b>prefix 캐싱</b><span>KV 블록을 「앞의 모든 토큰 + 이 블록의 토큰」 해시로 기억합니다. 새 요청의 앞부분 블록 해시가 이미 있으면 그 블록의 K·V를 다시 계산하지 않고 재사용합니다. 공통 시스템 프롬프트, 대화 기록, few-shot 예시에 효과가 큽니다.</span></div>
+    <div class="card term"><b>배치 불변성</b><span>같은 요청이라도 다른 요청과 한 배치로 계산되면 행렬곱 모양이 달라져 logits가 미세하게 바뀔 수 있습니다(4단계 E17·E19b의 bf16 차이와 같은 현상). greedy는 대개 버티지만, 샘플링은 seed를 고정해도 결과가 달라질 수 있습니다.</span></div>
+    <div class="card term"><b>TTFT와 TPOT</b><span>첫 토큰까지의 시간(TTFT)은 prefill이 정하고, 이후 토큰당 시간(TPOT)은 decode가 정합니다(4단계). prefix 캐시는 prefill할 토큰을 줄여 TTFT를 줄입니다.</span></div>
+    <div class="card term"><b>컨테이너 상한</b><span>3단계의 OOM 이후, 서버도 실험과 같은 원칙으로 돌립니다. 메모리 상한(<code>--memory</code> = <code>--memory-swap</code>), CPU 상한(<code>--cpus 8</code>)과 낮은 가중치, 다른 프로젝트 컨테이너와 겹치지 않는 이름·포트·라벨, 오프라인 이미지(digest 고정)와 읽기 전용 모델 캐시. <code>stage13/serve.sh</code>.</span></div>
+  </div>
+</section>
+
+<section id="setup">
+  <div class="sec-h"><span class="sec-n">②</span><h2>서버 구성: 무엇이 메모리를 쓰나</h2></div>
+  <div class="card">
+    <div class="scroll"><svg id="c27" viewBox="0 0 760 200" width="100%" role="img" aria-label="E27 KV 예산별 메모리"></svg></div>
+    <p class="cap">KV 예산(1 · 2 · 3GiB)별 유휴 컨테이너 메모리(<code>docker stats</code>)와 엔진이 계산한 토큰 수. 막대 색: 진한 = KV 예산, 옅은 = 나머지(가중치 · 컴파일 · 런타임 · 공유 메모리가 섞인 값, 나눠 재지 않음).</p>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="sec-h"><span class="sec-n">③</span><h2>vLLM 코드에서 본 이 단계</h2></div>
+  <div class="card flow">
+    <div class="stepnote" aria-live="polite">
+      <div class="k" id="fk"></div><h3 id="ft"></h3><p id="fd"></p><div class="where" id="fw"></div>
+      <div class="btns"><button id="fprev">이전</button><button id="fnext" class="primary">다음</button><button id="ffirst">처음</button></div>
+    </div>
+    <pre id="fcode" aria-label="코드 발췌"></pre>
+  </div>
+  <p class="cap">실행은 vLLM 0.27.1(이미지 digest 0314b8a7). 코드 인용은 upstream <code>4b88a438fb</code>(v0.34.0rc0-470)로, 실행한 버전보다 새롭습니다. 구조는 같지만 줄 번호는 다를 수 있습니다.</p>
+</section>
+
+<section id="numbers">
+  <div class="sec-h"><span class="sec-n">④</span><h2>수치: 이 PC에서 잰 값</h2></div>
+  <div class="card" style="border-color:var(--warn)">
+    <h3>정정 (2026-11-21): 이 단계의 시간 수치는 CPU throttle로 부풀어 있었다</h3>
+    <p><b>서버는 <code>--cpus 8</code>(시간 할당량)만 받고 cpuset은 없었습니다. 그래서 vLLM의 자동 바인딩이 CPU 32개 전체를 보고 OpenMP 스레드 15개(코어 0–14)를 띄웠고, 15개 스레드가 8개 분량의 시간을 나눠 썼습니다.</b> 스레드 수는 14단계 준비 때 같은 설정으로 다시 띄워 확인했습니다. <a href="stage14.html" style="color:var(--accent)">14단계 E29</a>에서 같은 구조(할당량 4에 스레드 7개)는 스레드를 할당량에 맞춘 경우보다 TPOT가 1.65배 길었고, 거의 모든 주기가 throttle됐습니다.</p>
+    <p>영향을 받는 것은 시간입니다: E28의 TTFT(577 ms · 46 ms), 새 서버 첫 요청 약 40초, 워밍업 뒤 0.5–0.6초. 이 값들은 이 설정에서 잰 값이고, 같은 CPU를 제대로 바인딩하면 더 짧을 가능성이 큽니다. 얼마나 짧은지는 다시 재지 않았고, 13단계 당시 throttle 통계도 기록하지 않았습니다. <span class="chip est">크기는 미측정</span> 영향을 받지 않는 것은 시간이 아닌 값입니다: KV 토큰 용량(E27), 캐시 적중 토큰 수(E28), greedy 토큰 id와 transformers 비교(E25), logprob 차이(E26).</p>
+  </div>
+  <div class="card">
+    <h3>E25. API 기본: 반복 가능한가, transformers와 같은가</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>프롬프트</th><th>greedy 3회</th><th style="text-align:right">transformers와 갈린 토큰 (몇 번째 / 전체)</th><th>답 앞부분</th></tr></thead>
+      <tbody id="t25"></tbody>
+    </table></div>
+    <p><b>greedy는 세 번 모두 같은 토큰 id였고, transformers(bf16)와는 1번 프롬프트가 끝(EOS 포함 8토큰)까지 같고 2번은 47번째, 3번은 26번째 토큰에서 갈렸습니다(결과 JSON의 0부터 센 위치로는 46 · 25).</b> 비교는 vLLM이 돌려준 토큰 id(<code>return_token_ids</code>)로 했고, 그 전에 두 쪽의 프롬프트 토큰 id가 같은지부터 확인했습니다(3개 모두 같음). 입력이 같으니 갈림은 서로 다른 커널의 bf16 반올림 차이로 보입니다(3·4단계와 같은 종류). <span class="chip est">원인은 추정</span></p>
+  </div>
+  <div class="card">
+    <h3>E26. seed와 배치</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>검사</th><th>결과</th></tr></thead>
+      <tbody id="t26"></tbody>
+    </table></div>
+    <p><b>seed를 준 요청은 혼자일 때는 매번 같은 토큰 id였지만, 다른 요청 7개가 도는 중에는 세 번 모두 6번째 토큰(0부터 세면 5)에서 달라졌습니다.</b> 「도는 중」은 확인한 값입니다. 배경 요청은 EOS를 무시하고 정확히 400토큰을 만들게 했고, 측정 요청은 서버 지표가 「실행 중 7」을 보인 뒤에만 보냈으며, 끝난 직후에도 7이었습니다(6회 모두). greedy는 고른 토큰이 끝까지 같았지만, 혼자 vs 혼자(대조군)는 logprob 차이가 0.000인데 혼자 vs 도는 중은 선택 토큰 0.117, top-5 후보 0.198 움직였고 40개 위치 중 4곳에서 top-5 구성이 바뀌었습니다. 배치 구성만으로 숫자가 바뀌고, 온도 1의 샘플은 그 정도 차이로 다른 토큰을 고를 수 있습니다. 다만 이것으로 seed 처리 자체가 배치와 무관한지는 판단할 수 없습니다.</p>
+  </div>
+  <div class="card">
+    <h3>E27. KV 예산 → 토큰 용량 (공식 vs 엔진)</h3>
+    <div class="scroll"><table>
+      <thead><tr><th style="text-align:right">KV 예산</th><th style="text-align:right">엔진 (/metrics)</th><th style="text-align:right">공식 (128토큰 블록)</th><th style="text-align:right">차이</th><th style="text-align:right">32k 요청 동시</th><th style="text-align:right">유휴 메모리</th></tr></thead>
+      <tbody id="t27"></tbody>
+    </table></div>
+    <p><b>토큰당 2 × 24층 × KV 헤드 2 × 64 × 2바이트 = 12,288B. 엔진의 용량(블록 수 × 블록 크기, /metrics)은 예산 ÷ 12,288을 128토큰 블록으로 내림한 값과 세 예산 모두 정확히 같았습니다.</b> CPU 백엔드는 블록 크기를 따로 주지 않으면 128로 정합니다(<code>platforms/cpu.py</code>). 처음에는 16토큰 블록이라고 가정해 −80 · −32 · 0 토큰 차이를 「블록 몇 개 차이」로 읽었는데, 그건 엔진이 아니라 제 가정의 오차였습니다. 예산을 1GiB 늘릴 때마다 유휴 메모리도 약 1GiB 늘었고, 나머지 약 3.5GiB에는 가중치(약 1GiB) · 컴파일 · 런타임 · 공유 메모리가 들어 있습니다. 이 나눔은 따로 재지 않은 추정이고, 공유 메모리 1GiB는 상한(<code>--shm-size</code>)일 뿐 실제로 쓴 양이 아닙니다. <span class="chip est">구성은 추정</span></p>
+  </div>
+  <div class="card">
+    <h3>E28. prefix 캐시: 긴 공통 시스템 프롬프트 (~1,600토큰)</h3>
+    <div class="scroll"><svg id="c28" viewBox="0 0 760 220" width="100%" role="img" aria-label="E28 요청별 TTFT"></svg></div>
+    <p class="cap">요청 1~6의 TTFT(로그 눈금, 클라이언트에서 잰 첫 내용 조각까지의 시간). 같은 시스템 프롬프트 + 다른 짧은 질문, 최대 16토큰. 켬 → 끔 → 켬 순서로 서버를 세 번 띄웠습니다.</p>
+    <p><b>prefix 캐시가 켜져 있으면 두 번째부터 TTFT가 46ms(두 번 모두), 꺼져 있으면 577ms(12배).</b> 캐시 적중은 7,680토큰으로, 토큰 id로 미리 계산한 값(요청 2~6이 공통 부분 1,536토큰 = 128토큰 블록 12개씩)과 정확히 같았고, 질의 토큰 9,774는 프롬프트 토큰 합과 같았습니다. 끈 서버는 적중 0. 각 서버는 측정 전에 다른 프롬프트로 워밍업 요청 2개를 받았고, 그 첫 요청이 약 40초였습니다. 그 덕에 측정 요청 1은 약 0.6초로, 캐시를 끈 요청과 비슷한 「처음 보는 접두사」 비용만 보여 줍니다. 40초의 정체는 새 서버의 일회성 비용(컴파일로 추정)입니다. <span class="chip est">40초 원인은 추정</span></p>
+  </div>
+</section>
+
+<section id="debug">
+  <div class="sec-h"><span class="sec-n">⑤</span><h2>문제 해결 과정</h2></div>
+  <div class="log">
+    <div class="row hot"><div class="t">시작 실패</div><div><b>첫 기동이 「/dev/shm 160MiB 필요, 64MiB 남음」으로 죽었다.</b> 서버 스크립트가 「컨테이너가 떴다」가 아니라 「API가 답한다」를 기다리게 만들어 두었기 때문에 바로 드러났고, 로그와 OOM 여부(oom=false)를 같이 보여 줬습니다. <code>--shm-size 1g</code>로 고쳤습니다(<code>--ipc=host</code>가 아니라 컨테이너 자신의 메모리 상한 안에 잡히도록). 서버 스크립트 검토에서 이 실패 모양(/dev/shm, 기동 직후 실패)을 미리 짚었습니다.</div></div>
+    <div class="row hot"><div class="t">검토</div><div><b>서버 스크립트는 첫 실행 전에 외부 검토에서 FAIL이었다.</b> 같은 이름의 다른 프로젝트 컨테이너를 지울 수 있는 stop, 멈춰 있는 컨테이너를 놓치는 이름 검사, 「떴다」와 「준비됐다」를 구분하지 않는 기동이 문제였습니다. 소유 라벨(llmlab.owner)·준비 대기·CPU 상한·digest 고정을 넣었고, 라벨 없는 같은 이름 컨테이너를 만들어 stop과 start가 둘 다 거부하는지 확인했습니다.</div></div>
+    <div class="row"><div class="t">검토</div><div><b>실험 실행 전 메모리 검토가 두 번 막았다.</b> E25는 <code>docker logs</code> 전체를 두 번 메모리에 읽어 상한이 없다는 이유로, E27은 실험이 띄우는 서버 컨테이너의 메모리를 실험의 상한에 넣지 않았다는 이유로 막혔습니다. 로그는 마지막 400줄만 읽고, 서버를 띄우는 실험은 서버까지 포함한 상한(12G)으로 돌리며, 어떤 오류에도 서버를 멈추게(try/finally) 고쳤습니다.</div></div>
+    <div class="row hot"><div class="t">검토</div><div><b>첫 결과는 외부 검토에서 「수치는 맞지만 뜻이 약하다」였고, 적대적 검토 5회를 거쳐 다시 쟀다.</b> 16토큰 블록 가정(실제 128), 텍스트를 다시 토큰화한 비교, 「바쁜 배치」를 확인하지 않은 E26, 컴파일 비용이 섞인 E28 첫 요청이 지적됐습니다. 고치는 동안 네 실험 스크립트를 병렬로 검토했고, 매 회 새로 나온 것은 「실패해도 성공처럼 끝나는 길」이었습니다. 서버 시작이 실패해도 exit 0, 지표가 없으면 0으로 간주, 서버를 같은 계정의 다른 프로세스가 같이 쓸 수 있음, 헤더를 조금씩 보내는 서버에 끝없이 매달림 같은 것들입니다. 지금은 컨테이너의 이미지 · 인자 · 메모리 · CPU를 정확히 확인하고, 시작마다 새 API 키를 쓰며(키 없이 · 틀린 키로 보내면 401인지 확인), 클라이언트는 배타 잠금을 잡고, 모든 요청에 총 시간 제한이 있고, 어느 검사든 실패하면 0이 아닌 종료 코드로 끝납니다.</div></div>
+    <div class="row hot"><div class="t">실행 중 발견</div><div><b>재실행 첫 시도에서 두 번 멈췄다. 둘 다 검사가 제대로 막은 것이다.</b> 이미지의 entrypoint가 <code>vllm serve</code>라 docker의 Args 첫 칸이 <code>serve</code>였는데 이를 모델 경로로 읽은 제 코드를 인자 검사가 거부했고, 새 서버의 첫 요청(약 40초)이 소켓 읽기 30초 제한에 걸렸습니다. 소켓 제한을 요청 전체 예산으로 바꾸고(총 시간 제한은 감시 타이머가 맡음) 다시 돌렸습니다.</div></div>
+    <div class="row ok"><div class="t">확인</div><div><b>seed 결과를 「seed가 배치에 섞인다」로 읽지 않았다.</b> 처음 결과만 보면 그렇게 보이지만, greedy logprob를 비교하니 배치만으로 숫자가 0.117 움직였습니다(혼자 vs 혼자는 0.000). 샘플이 바뀐 이유로 이것 하나면 충분하므로, seed 처리 자체에 대한 결론은 내지 않았습니다.</div></div>
+    <div class="row hot"><div class="t">정정</div><div><b>14단계에서 이 단계의 CPU 설정이 스레드를 과하게 띄웠다는 것을 찾았다.</b> CPU 8개 상한은 시간 할당량이라 엔진이 보지 못했고, 스레드 15개가 8개 분량의 시간을 나눠 썼습니다. 위 ④의 정정 상자에 영향 범위를 적었습니다. 14단계부터는 서버를 cpuset으로 묶고 스레드 수를 로그로 확인합니다.</div></div>
+    <div class="row"><div class="t">조건</div><div><b>공유 데스크톱이다.</b> 다른 프로젝트의 kind 클러스터가 함께 돌았고, 서버는 CPU 8개 상한 · 낮은 가중치였습니다. TTFT는 절대값보다 비율을 보세요. 모델 하나, 요청 몇 개, vLLM 버전 하나의 결과입니다.</div></div>
+  </div>
+</section>
+
+<section id="qa">
+  <div class="sec-h"><span class="sec-n">⑥</span><h2>면접 Q&amp;A</h2></div>
+  <div class="btns"><button id="qaopen">모두 펼치기</button><button id="qaclose">모두 접기</button></div>
+  <div style="display:grid;gap:10px" id="qalist"></div>
+</section>
+
+<section id="try">
+  <div class="sec-h"><span class="sec-n">⑦</span><h2>직접 해보기</h2></div>
+  <div class="card">
+    <pre>run() { systemd-run --user --scope -q -p MemoryMax=${MEM:-8G} -p MemorySwapMax=0 .venvs/lab/bin/python "$@"; }   # 저장소 루트에서, README 참고
+bash stage13/serve.sh start Qwen/Qwen2.5-0.5B-Instruct --mem 8G --kv 2 --cpus 8
+MEM=4G  run stage13/e25_api_basics.py    > results/e25_api_basics.json
+MEM=2G  run stage13/e26_seeds_batching.py > results/e26_seeds_batching.json
+MEM=12G run stage13/e27_kv_capacity.py    > results/e27_kv_capacity.json    # 서버 재시작
+MEM=10G run stage13/e28_prefix_caching.py > results/e28_prefix_caching.json  # 서버 재시작 · 종료
+bash stage13/serve.sh stop</pre>
+    <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li>E26에서 배경 요청 수를 1 · 3 · 7로 바꿔 보세요. logprob 차이가 배치 크기에 따라 어떻게 달라지나요?</li>
+      <li>E28에서 질문을 시스템 프롬프트 <b>앞</b>에 두면 캐시 적중이 어떻게 되나요? (해시는 앞에서부터 블록 단위로 이어집니다.)</li>
+      <li>7B 모델(층 32, KV 헤드 8, 헤드 차원 128, bf16)에 KV 예산 20GiB를 주면 엔진은 몇 토큰을 잡을까요? 32k 요청은 몇 개 동시에 들어가나요?</li>
+      <li>같은 실험을 SGLang으로 해 보세요. RadixAttention의 prefix 공유가 E28에서 어떻게 다르게 나오는지가 다음 비교 주제입니다(SGLang CPU 지원은 미확인).</li>
+    </ol>
+  </div>
+  <p class="cap">다음: 14단계 벤치마크(TTFT · TPOT · 처리량 · p50/p95, 동시성별). GPU 단계(5~12)는 AWS GPU에서 몰아서 합니다.</p>
+</section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function txt(p,x,y,s,a){const t=el('text',Object.assign({x,y},a||{}),p);t.textContent=s;return t}
+const tip=document.getElementById('tip');
+function hover(node,label){node.addEventListener('pointermove',e=>{tip.hidden=false;tip.textContent=label;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'});node.addEventListener('pointerleave',()=>tip.hidden=true)}
+const R={"e25":{"experiment":"E25 vLLM API basics","server":{"image":"vllm/vllm-openai-cpu@sha256:0314b8a7594a3fc54e8a0c3ca1ba0c9257302bfb546abfb49a2d6107d2d0767f","revision":"7ae557604adf67be50417f59c2c2f167def9a775","snapshot_in_container":"/hf/hub/models--Qwen--Qwen2.5-0.5B-Instruct/snapshots/7ae557604adf67be50417f59c2c2f167def9a775","kv_gib":2.0,"args":["--served-model-name","Qwen/Qwen2.5-0.5B-Instruct","--dtype","bfloat16"],"mem":"8G","cpus":8},"A_capacity":{"metrics_blocks":1365,"block_size":128,"metrics_tokens":174720,"logged_tokens":174720,"kv_budget_bytes":2147483648,"formula_bytes_per_token_bf16":12288,"formula_tokens_whole_blocks":174720,"metrics_minus_formula":0},"B_greedy_repeat":[{"prompt":"What is the capital of France? Answer in one sentence.","identical_3_runs":true,"prompt_ids_identical_3_runs":true,"finish_reason":"stop","text":"The capital of France is Paris.","prompt_ids_equal_vllm":true,"prompt_len":41,"first_differing_token_vs_transformers":null,"hf_text":"The capital of France is Paris.","vllm_len":8,"hf_len":8,"vllm_last_id":151645,"hf_last_id":151645,"eos_ids":[151645,151643]},{"prompt":"Write a Python function that returns the n-th Fibonacci number.","identical_3_runs":true,"prompt_ids_identical_3_runs":true,"finish_reason":"length","text":"Certainly! Below is a Python function to calculate the n-th Fibonacci number using an iterative approach:\n\n```python\ndef fibonacci(n):\n    if n <= 0:\n        return \"Input should be a positive integer.\"\n    \n    # Base cases","prompt_ids_equal_vllm":true,"prompt_len":41,"first_differing_token_vs_transformers":46,"hf_text":"Certainly! Below is a Python function to calculate the n-th Fibonacci number using an iterative approach:\n\n```python\ndef fibonacci(n):\n    if n <= 0:\n        return \"Input should be a positive integer.\"\n    \n    # Initialize the","vllm_len":48,"hf_len":48,"vllm_last_id":5048,"hf_last_id":279,"eos_ids":[151645,151643]},{"prompt":"Explain what a KV cache is in two sentences.","identical_3_runs":true,"prompt_ids_identical_3_runs":true,"finish_reason":"stop","text":"A KVS (Key-Value Store) is a type of caching system that stores data using keys and values, allowing for quick retrieval of information based on the key's value.","prompt_ids_equal_vllm":true,"prompt_len":40,"first_differing_token_vs_transformers":25,"hf_text":"A KVS (Key-Value Store) is a type of caching system that stores data using keys and values, allowing for fast retrieval of data based on the key's value.","vllm_len":37,"hf_len":37,"vllm_last_id":151645,"hf_last_id":151645,"eos_ids":[151645,151643]}]},"e26":{"experiment":"E26 seeds and batching","server":{"image":"vllm/vllm-openai-cpu@sha256:0314b8a7594a3fc54e8a0c3ca1ba0c9257302bfb546abfb49a2d6107d2d0767f","revision":"7ae557604adf67be50417f59c2c2f167def9a775","snapshot_in_container":"/hf/hub/models--Qwen--Qwen2.5-0.5B-Instruct/snapshots/7ae557604adf67be50417f59c2c2f167def9a775","kv_gib":2.0,"args":["--served-model-name","Qwen/Qwen2.5-0.5B-Instruct","--dtype","bfloat16"],"mem":"8G","cpus":8},"A_seeded_alone_identical":true,"B_seeded_while_busy_same_as_alone":[false,false,false],"B_first_differing_token":[5,5,5],"B_busy_check":[{"running_before_send":7.0,"running_after_return":7.0},{"running_before_send":7.0,"running_after_return":7.0},{"running_before_send":7.0,"running_after_return":7.0}],"C_unseeded_distinct_outputs_of_3":3,"D_temperature0_equals_top_k_1":true,"E_greedy_while_busy_same_as_alone":[true,true,true],"E_first_differing_token":[null,null,null],"E_busy_check":[{"running_before_send":7.0,"running_after_return":7.0},{"running_before_send":7.0,"running_after_return":7.0},{"running_before_send":7.0,"running_after_return":7.0}],"F_alone_vs_alone":{"positions_compared":40,"len_a":40,"len_b":40,"first_choice_diff":null,"same_tokens_full_length":true,"max_abs_diff_selected":0.0,"selected_missing_in_other_top5":0,"max_abs_diff_top5_shared":0.0,"positions_top5_membership_changed":0},"F_alone_vs_busy":[{"positions_compared":40,"len_a":40,"len_b":40,"first_choice_diff":null,"same_tokens_full_length":true,"max_abs_diff_selected":0.11719560623168945,"selected_missing_in_other_top5":0,"max_abs_diff_top5_shared":0.19801926612854004,"positions_top5_membership_changed":4,"running_before_send":7.0,"running_after_return":7.0},{"positions_compared":40,"len_a":40,"len_b":40,"first_choice_diff":null,"same_tokens_full_length":true,"max_abs_diff_selected":0.11719560623168945,"selected_missing_in_other_top5":0,"max_abs_diff_top5_shared":0.19801926612854004,"positions_top5_membership_changed":4,"running_before_send":7.0,"running_after_return":7.0},{"positions_compared":40,"len_a":40,"len_b":40,"first_choice_diff":null,"same_tokens_full_length":true,"max_abs_diff_selected":0.11719560623168945,"selected_missing_in_other_top5":0,"max_abs_diff_top5_shared":0.19801926612854004,"positions_top5_membership_changed":4,"running_before_send":7.0,"running_after_return":7.0}]},"e27":{"experiment":"E27 KV capacity","bytes_per_token":12288,"rows":[{"kv_gib":1,"revision":"7ae557604adf67be50417f59c2c2f167def9a775","block_size":128,"num_blocks":682,"metrics_tokens":87296,"logged_tokens":87296,"formula_tokens_whole_blocks":87296,"metrics_minus_formula":0,"max_concurrency_tokens_per_request":32768,"max_concurrency":2.66,"idle_mem_samples":["4.516GiB / 10GiB","4.516GiB / 10GiB","4.516GiB / 10GiB"]},{"kv_gib":2,"revision":"7ae557604adf67be50417f59c2c2f167def9a775","block_size":128,"num_blocks":1365,"metrics_tokens":174720,"logged_tokens":174720,"formula_tokens_whole_blocks":174720,"metrics_minus_formula":0,"max_concurrency_tokens_per_request":32768,"max_concurrency":5.33,"idle_mem_samples":["5.524GiB / 10GiB","5.524GiB / 10GiB","5.524GiB / 10GiB"]},{"kv_gib":3,"revision":"7ae557604adf67be50417f59c2c2f167def9a775","block_size":128,"num_blocks":2048,"metrics_tokens":262144,"logged_tokens":262144,"formula_tokens_whole_blocks":262144,"metrics_minus_formula":0,"max_concurrency_tokens_per_request":32768,"max_concurrency":8.0,"idle_mem_samples":["6.525GiB / 10GiB","6.525GiB / 10GiB","6.525GiB / 10GiB"]}]},"e28":{"experiment":"E28 prefix caching","system_prompt_chars":6969,"warmup_prompt_chars":6311,"requests":6,"ttft":"client-observed, first non-empty content chunk","prefix_caching_on":{"revision":"7ae557604adf67be50417f59c2c2f167def9a775","enable_prefix_caching":"True","block_size":128,"warmup_ttft_ms":[40349.8,90.2],"warmup_shared_tokens":6,"per_request":[{"ttft_ms":609.6,"total_ms":1190.8,"chunks":16,"completion_tokens":16,"prompt_tokens":1628},{"ttft_ms":45.8,"total_ms":613.0,"chunks":16,"completion_tokens":16,"prompt_tokens":1628},{"ttft_ms":45.4,"total_ms":598.1,"chunks":16,"completion_tokens":16,"prompt_tokens":1628},{"ttft_ms":45.9,"total_ms":610.9,"chunks":16,"completion_tokens":16,"prompt_tokens":1628},{"ttft_ms":47.2,"total_ms":593.8,"chunks":16,"completion_tokens":16,"prompt_tokens":1631},{"ttft_ms":46.0,"total_ms":86.2,"chunks":1,"completion_tokens":2,"prompt_tokens":1631}],"first_ttft_ms":609.6,"median_ttft_ms_rest":45.9,"hit_tokens":7680.0,"expected_hit_tokens":7680,"queried_tokens":9774.0,"prompt_tokens_sum":9774},"prefix_caching_off":{"revision":"7ae557604adf67be50417f59c2c2f167def9a775","enable_prefix_caching":"False","block_size":128,"warmup_ttft_ms":[40590.2,519.4],"warmup_shared_tokens":6,"per_request":[{"ttft_ms":604.3,"total_ms":1128.7,"chunks":16,"completion_tokens":16,"prompt_tokens":1628},{"ttft_ms":561.3,"total_ms":1083.3,"chunks":16,"completion_tokens":16,"prompt_tokens":1628},{"ttft_ms":577.7,"total_ms":1112.3,"chunks":16,"completion_tokens":16,"prompt_tokens":1628},{"ttft_ms":566.0,"total_ms":1089.3,"chunks":16,"completion_tokens":16,"prompt_tokens":1628},{"ttft_ms":576.5,"total_ms":1099.4,"chunks":16,"completion_tokens":16,"prompt_tokens":1631},{"ttft_ms":577.3,"total_ms":618.3,"chunks":1,"completion_tokens":2,"prompt_tokens":1631}],"first_ttft_ms":604.3,"median_ttft_ms_rest":576.5,"hit_tokens":0.0,"expected_hit_tokens":0,"queried_tokens":0.0,"prompt_tokens_sum":9774},"prefix_caching_on_again":{"revision":"7ae557604adf67be50417f59c2c2f167def9a775","enable_prefix_caching":"True","block_size":128,"warmup_ttft_ms":[39722.4,88.1],"warmup_shared_tokens":6,"per_request":[{"ttft_ms":608.2,"total_ms":1183.2,"chunks":16,"completion_tokens":16,"prompt_tokens":1628},{"ttft_ms":46.4,"total_ms":599.8,"chunks":16,"completion_tokens":16,"prompt_tokens":1628},{"ttft_ms":45.2,"total_ms":603.8,"chunks":16,"completion_tokens":16,"prompt_tokens":1628},{"ttft_ms":44.1,"total_ms":594.8,"chunks":16,"completion_tokens":16,"prompt_tokens":1628},{"ttft_ms":46.1,"total_ms":601.8,"chunks":16,"completion_tokens":16,"prompt_tokens":1631},{"ttft_ms":45.1,"total_ms":93.7,"chunks":1,"completion_tokens":2,"prompt_tokens":1631}],"first_ttft_ms":608.2,"median_ttft_ms_rest":45.2,"hit_tokens":7680.0,"expected_hit_tokens":7680,"queried_tokens":9774.0,"prompt_tokens_sum":9774}}};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+const S=[
+ {k:'1/4 · KV 예산',t:'CPU에서는 환경변수 하나가 KV 캐시 크기를 정한다',d:'VLLM_CPU_KVCACHE_SPACE(GiB)를 읽어 KV 캐시에 쓸 바이트를 정하고, 그만큼을 블록으로 나눕니다. E27에서 1·2·3GiB를 주었을 때 엔진이 잡은 토큰 수가 4단계 공식을 128토큰 블록으로 내림한 값과 정확히 같았습니다.',w:'vllm/envs.py:955 · vllm/v1/worker/cpu_worker.py:240–250',c:'    "VLLM_CPU_KVCACHE_SPACE": lambda: (\n        int(os.getenv("VLLM_CPU_KVCACHE_SPACE", "0"))\n        if "VLLM_CPU_KVCACHE_SPACE" in os.environ\n        else None\n    ),'},
+ {k:'2/4 · 블록 해시',t:'블록의 해시에는 앞의 모든 블록이 들어간다',d:'prefix 캐시의 열쇠는 「부모 블록의 해시 + 이 블록의 토큰 id」입니다. 그래서 같은 토큰이라도 앞부분이 다르면 다른 블록이고, 공통 접두사가 블록 단위로 정확히 같을 때만 재사용됩니다. E28의 시스템 프롬프트가 앞에 있어야 하는 이유입니다.',w:'vllm/v1/core/kv_cache_utils.py:697 (hash_block_tokens)',c:'def hash_block_tokens(\n    hash_function: Callable[[Any], bytes],\n    parent_block_hash: BlockHash | None,\n    curr_block_token_ids: Sequence[int],\n    extra_keys: tuple[Any, ...] | None = None,\n) -> BlockHash:\n    """Computes a hash value corresponding to the contents of a block and\n    the contents of the preceding block(s). ..."""'},
+ {k:'3/4 · 캐시 적중',t:'가득 찬 블록만 재사용된다',d:'스케줄러는 새 요청을 받으면 앞에서부터 블록 해시를 찾아 이미 계산된 블록을 가져옵니다. 「가득 찬 블록만」이라 마지막 반쯤 찬 블록은 다시 계산합니다. E28에서 9,774토큰 질의 중 7,680토큰(128토큰 블록 12개 × 요청 5개)이 적중했고, 토큰 id로 미리 계산한 값과 정확히 같았습니다.',w:'vllm/v1/core/kv_cache_manager.py:287 (get_computed_blocks)',c:'    def get_computed_blocks(\n        self, request: Request, max_cache_hit_length: int | None = None\n    ) -> tuple[KVCacheBlocks, int, int]:\n        """Get the computed (cached) blocks for the request.\n        Note that the computed blocks must be full."""'},
+ {k:'4/4 · 배치와 숫자',t:'같은 요청, 다른 배치, 다른 logits',d:'엔진은 스텝마다 여러 요청을 한 배치로 계산합니다(4단계 E19). 배치 구성이 바뀌면 행렬곱 모양이 바뀌고, bf16에서는 같은 요청의 logits가 조금 달라질 수 있습니다. E26에서 다른 요청 7개가 도는 중이면 logprob가 0.117 움직였고(혼자 vs 혼자는 0), seed를 고정한 샘플이 6번째 토큰에서 바뀌었습니다. 배치와 무관하게 같은 결과를 내려면 batch-invariant 커널이 따로 필요합니다.',w:'E26 · 4단계 E17b',c:'# E26 F (stage13/e26_seeds_batching.py)\n# greedy logprob, 혼자 vs 다른 요청 7개와 함께\n혼자 vs 혼자          max |Δ logprob| = 0.000\n혼자 vs 7개 도는 중   max |Δ logprob| = 0.117 (3회), top-5 0.198\n# 같은 seed의 온도 1 샘플: 혼자 3/3 같음, 도는 중 3/3 다름 (6번째 토큰, 0부터 세면 5)'}
+];
+let fi=0;const fk=document.getElementById('fk'),ft=document.getElementById('ft'),fd=document.getElementById('fd'),fw=document.getElementById('fw');
+function drawFlow(){const s=S[fi];fk.textContent=s.k;ft.textContent=s.t;fd.textContent=s.d;fw.textContent=s.w;document.getElementById('fcode').textContent=s.c}
+document.getElementById('fnext').onclick=()=>{fi=Math.min(S.length-1,fi+1);drawFlow()};
+document.getElementById('fprev').onclick=()=>{fi=Math.max(0,fi-1);drawFlow()};
+document.getElementById('ffirst').onclick=()=>{fi=0;drawFlow()};
+
+function c27(){const s=document.getElementById('c27');s.innerHTML='';const rows=R.e27.rows,X0=150,X1=600,mx=10,sc=v=>v/mx*(X1-X0);
+  rows.forEach((r,i)=>{const y=14+i*56,mem=r.idle_mem_samples[0],used=parseFloat(mem);
+    txt(s,X0-10,y+20,`KV ${r.kv_gib} GiB`,{'text-anchor':'end',class:'lab'});
+    el('rect',{x:X0,y,width:sc(10),height:30,rx:4,fill:'none',stroke:css('--line'),'stroke-dasharray':'4 3'},s);
+    const a=el('rect',{x:X0,y,width:sc(used),height:30,rx:4,fill:css('--accent-soft'),stroke:css('--accent')},s);hover(a,`유휴 ${r.idle_mem_samples.join(' · ')}`);
+    el('rect',{x:X0,y,width:sc(r.kv_gib),height:30,rx:4,fill:css('--s1')},s);
+    txt(s,X0+sc(10)+8,y+20,`${mem.split(' /')[0]} · ${r.metrics_tokens.toLocaleString()} 토큰`,{class:'lab'})});
+  txt(s,X0+sc(10),186,'점선 = 컨테이너 상한 10 GiB',{'text-anchor':'end'});}
+function t25(){document.getElementById('t25').innerHTML=R.e25.B_greedy_repeat.map((r,i)=>`<tr><td>${i+1}. ${esc(r.prompt)}</td><td>${r.identical_3_runs?'같음':'다름'}</td><td class="num">${r.first_differing_token_vs_transformers===null?'끝까지 같음 ('+r.vllm_len+')':(r.first_differing_token_vs_transformers+1)+'번째 / '+r.vllm_len}</td><td>${esc(r.text.slice(0,60))}…</td></tr>`).join('');}
+function t26(){const e=R.e26;const rows=[
+  ['seed 고정, 혼자 3회',e.A_seeded_alone_identical?'3/3 같음':'다름'],
+  ['seed 고정, 다른 요청 7개가 도는 중 (3회)',e.B_seeded_while_busy_same_as_alone.map(x=>x?'같음':'다름').join(' · ')+` (갈린 토큰 ${e.B_first_differing_token.map(x=>x===null?'없음':(x+1)+'번째').join(' · ')})`],
+  ['seed 없음, 혼자 3회','서로 다른 결과 '+e.C_unseeded_distinct_outputs_of_3+'개'],
+  ['temperature 0 = top_k 1 ?',e.D_temperature0_equals_top_k_1?'같음':'다름'],
+  ['greedy, 다른 요청 7개가 도는 중 (3회)',e.E_greedy_while_busy_same_as_alone.map(x=>x?'같음':'다름').join(' · ')],
+  ['greedy logprob 차이, 혼자 vs 혼자 (대조군)','선택 토큰 '+e.F_alone_vs_alone.max_abs_diff_selected.toFixed(3)+' · top-5 '+e.F_alone_vs_alone.max_abs_diff_top5_shared.toFixed(3)],
+  ['greedy logprob 최대 차이, 혼자 vs 도는 중 (3회)','선택 토큰 '+e.F_alone_vs_busy.map(x=>x.max_abs_diff_selected.toFixed(3)).join(' · ')+' / top-5 '+e.F_alone_vs_busy.map(x=>x.max_abs_diff_top5_shared.toFixed(3)).join(' · ')],
+  ['top-5 구성이 바뀐 위치 수 (40개 중)',e.F_alone_vs_busy.map(x=>x.positions_top5_membership_changed).join(' · ')+' · 고른 토큰은 '+(e.F_alone_vs_busy.every(x=>x.same_tokens_full_length)?'끝까지 같음':'달라짐')],
+  ['측정 시 실행 중이던 요청 (보내기 전 / 끝난 뒤)',e.B_busy_check.concat(e.E_busy_check).map(x=>x.running_before_send+'/'+x.running_after_return).join(' · ')]];
+  document.getElementById('t26').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');}
+function t27(){document.getElementById('t27').innerHTML=R.e27.rows.map(r=>`<tr><td class="num">${r.kv_gib} GiB</td><td class="num">${r.metrics_tokens.toLocaleString()}</td><td class="num">${r.formula_tokens_whole_blocks.toLocaleString()}</td><td class="num">${r.metrics_minus_formula}</td><td class="num">${r.max_concurrency}×</td><td class="num">${r.idle_mem_samples[0].split(' /')[0]}</td></tr>`).join('');}
+function c28(){const s=document.getElementById('c28');s.innerHTML='';const on=R.e28.prefix_caching_on.per_request.map(r=>r.ttft_ms),off=R.e28.prefix_caching_off.per_request.map(r=>r.ttft_ms),on2=R.e28.prefix_caching_on_again.per_request.map(r=>r.ttft_ms);
+  const X0=70,X1=600,Y0=15,Y1=180,lo=Math.log10(20),hi=Math.log10(2000),sx=i=>X0+i/5*(X1-X0),sy=v=>Y1-(Math.log10(v)-lo)/(hi-lo)*(Y1-Y0),line=css('--line');
+  [50,100,200,500,1000].forEach(v=>{el('line',{x1:X0,x2:X1,y1:sy(v),y2:sy(v),stroke:line,'stroke-width':0.6},s);txt(s,X0-8,sy(v)+4,v>=1000?(v/1000)+'s':v+'ms',{'text-anchor':'end'})});
+  for(let i=0;i<6;i++)txt(s,sx(i),Y1+16,'요청 '+(i+1),{'text-anchor':'middle'});
+  [[on,'켬 (1차)',css('--s1')],[on2,'켬 (3차)',css('--accent')],[off,'끔 (2차)',css('--hot')]].forEach(([v,lab,c],j)=>{
+    el('path',{d:v.map((y,i)=>`${i?'L':'M'}${sx(i)},${sy(y)}`).join(' '),fill:'none',stroke:c,'stroke-width':2.2},s);
+    v.forEach((y,i)=>{const p=el('circle',{cx:sx(i),cy:sy(y),r:4,fill:c},s);hover(p,`${lab} 요청 ${i+1}: ${y} ms`)});
+    txt(s,X1+10,sy(v[v.length-1])+4+(j===1?14:0),lab,{class:'lab',style:`fill:${c}`})});}
+const QA=[
+ ['vLLM CPU에서 KV 캐시 크기는 어떻게 정하나?','VLLM_CPU_KVCACHE_SPACE(GiB)로 줍니다. 엔진은 그 바이트를 토큰당 KV 바이트(2 × 층 × KV 헤드 × 헤드 차원 × dtype 바이트)로 나눠 블록 수를 정합니다. Qwen2.5-0.5B bf16은 토큰당 12,288B라 2GiB에 174,720토큰이었고, CPU 백엔드의 128토큰 블록으로 내림한 공식과 정확히 같았습니다. 동시 처리 가능한 요청 수가 여기서 정해집니다.','E25 · E27 · envs.py:955'],
+ ['prefix 캐싱은 언제 효과가 있나?','여러 요청의 앞부분이 블록 단위로 정확히 같을 때입니다. 공통 시스템 프롬프트, 대화 기록, few-shot 예시가 대표적입니다. 약 1,600토큰의 공통 프롬프트에서 TTFT가 577ms → 46ms(12배)가 됐고, 적중 토큰 수는 블록 단위로 미리 계산한 값과 같았습니다. 블록 해시가 앞의 모든 블록을 포함하므로, 공통 부분은 앞에 두어야 합니다.','E28 · kv_cache_utils.py:697'],
+ ['seed를 주면 결과가 항상 같나?','혼자 보낼 때는 같았습니다. 하지만 다른 요청 7개가 도는 중에는(서버 지표로 확인) 같은 seed의 샘플이 매번 달라졌습니다. greedy logprob를 비교하니 혼자 vs 혼자는 0인데 배치 안에서는 0.117 움직였고, 그 정도면 온도 1의 샘플이 바뀔 수 있습니다. 재현이 필요하면 greedy이거나 batch-invariant 실행이 필요합니다.','E26'],
+ ['서버를 띄울 때 메모리는 어디에 쓰이나?','KV 2GiB 설정에서 유휴 컨테이너가 5.5GiB였습니다. 가중치 약 1GiB, KV 예산 2GiB, 나머지는 컴파일 · 런타임 · 공유 메모리가 섞인 값입니다(나눠 재지 않았고, 공유 메모리 1GiB는 상한일 뿐 사용량이 아님). KV 예산을 1GiB 늘리면 메모리도 약 1GiB 늘었습니다. 컨테이너 상한은 이 합에 여유를 두고 정해야 합니다.','E27'],
+ ['새 서버의 첫 요청이 왜 그렇게 느렸나?','새로 띄운 서버의 첫 요청은 세 번 모두 약 40초였고, 다른 프롬프트의 두 번째 요청은 캐시 없이도 0.5초였습니다. 한 번만 드는 비용이고 컴파일로 보입니다(확인하지 않음). 그래서 측정 전에 워밍업 요청을 보냈고, 그 뒤 첫 측정 요청은 0.6초였습니다. 서비스 전에 워밍업하는 이유입니다.','E28']
+];
+document.getElementById('qalist').innerHTML=QA.map(q=>`<details><summary>${q[0]}</summary><div class="ans"><p>${q[1]}</p><p class="basis">근거: ${q[2]}</p></div></details>`).join('');
+document.getElementById('qaopen').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=true);
+document.getElementById('qaclose').onclick=()=>document.querySelectorAll('#qalist details').forEach(d=>d.open=false);
+function all(){drawFlow();c27();t25();t26();t27();c28()}
+all();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+new MutationObserver(all).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>

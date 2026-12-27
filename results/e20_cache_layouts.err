@@ -1,0 +1,2 @@
+run: stage4/e20_cache_layouts.py snapshot=5fb917e9722d38ae021bd35b5f6c2187288da2a5b590ac3e3393a87d0419af25 spec={"script": "stage4/e20_cache_layouts.py", "argv": [], "mem": "8G", "env": {}, "venv_dir": "<repo>/.venvs/lab"}
+run: resources — RAM 59G, available 36G, swap free 5G, load 2.23 2.93 4.31

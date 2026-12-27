@@ -1,0 +1,15 @@
+llm-inference-lab
+Copyright 2026 lkhun9311
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository includes third-party material:
+
+- stage14/sglang_custom_noshuffle.py is a modified copy of
+  python/sglang/benchmark/datasets/custom.py from SGLang v0.5.23
+  (https://github.com/sgl-project/sglang), licensed under the Apache License, Version 2.0.
+  The changes are marked "llm-inference-lab stage 14" in the file.
+
+- Files under results/ record outputs of third-party software and models
+  (vLLM, SGLang, PyTorch, transformers, GPT-2, SmolLM2-135M, Qwen2.5-0.5B-Instruct).
+  Generated model text in those files is kept as measurement evidence and is not claimed as original work.
